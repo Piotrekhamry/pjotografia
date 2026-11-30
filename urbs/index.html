@@ -5794,15 +5794,15 @@ function campStep(dt,time){
       b.cyl(0.012,0.85,cx,hY(cx,cz),cz,WOOD,5); b.box(0.22,0.16,0.008,cx+0.12,hY(cx,cz)+0.66,cz,'#b8382e'); b.sph(0.04,cx,hY(cx,cz)+0.88,cz,GOLD); }
     if(any){ campFence=new THREE.Mesh(b.geom(),bMat); campFence.castShadow=true; scene.add(campFence); } }
 }
-function setOrder(u,o,quiet=false){ if(!u) return; removeUnitFire(u); u.restAt=null; const _toast=toast; const toast=quiet?(()=>{}):_toast;
-  if(o==='testudo'){ u.order=u.order==='testudo'?'stand':'testudo'; u.form='block'; sfx('thud'); toast(u.order==='testudo'?'🐢 Testudo! Tarcze w górę – oddział idzie wolno, ale bezpiecznie':'Oddział rozluźnia szyk'); }
-  else if(o==='patrol'){ u.order='patrol'; patrolNext(u); toast('👣 Patrol rusza w miasto'); }
-  else if(o==='guard'){ u.path=null; u.order='guard'; u.form='line'; toast('🛡️ Warta – oddział stoi w linii i pilnuje okolicy'); }
-  else if(o==='drill'){ u.path=null; u.order='drill'; u.form='block'; toast('⚔️ Ćwiczenia – pchnięcia gladiusem na komendę centuriona'); }
-  else if(o==='rest'){ u.path=null; beginRest(u,u.cx,u.cz); toast('🏕️ Postój – oddział rozbija obóz: namioty, ognisko, odpoczynek'); }
+function setOrder(u,o,quiet=false){ if(!u) return; if(o!=='ave'&&o!=='form'){ removeUnitFire(u); u.restAt=null; } const say=quiet?(()=>{}):toast;
+  if(o==='testudo'){ u.order=u.order==='testudo'?'stand':'testudo'; u.form='block'; sfx('thud'); say(u.order==='testudo'?'🐢 Testudo! Tarcze w górę – oddział idzie wolno, ale bezpiecznie':'Oddział rozluźnia szyk'); }
+  else if(o==='patrol'){ u.order='patrol'; patrolNext(u); say('👣 Patrol rusza w miasto'); }
+  else if(o==='guard'){ u.path=null; u.order='guard'; u.form='line'; say('🛡️ Warta – oddział stoi w linii i pilnuje okolicy'); }
+  else if(o==='drill'){ u.path=null; u.order='drill'; u.form='block'; say('⚔️ Ćwiczenia – pchnięcia gladiusem na komendę centuriona'); }
+  else if(o==='rest'){ u.path=null; beginRest(u,u.cx,u.cz); say('🏕️ Postój – oddział rozbija obóz: namioty, ognisko, odpoczynek'); }
   else if(o==='ave'){ u.aveT=2.6; cheer(1.2); }
-  else if(o==='form'){ u.form=u.form==='line'?'block':'line'; if(u.order==='testudo') u.order='stand'; toast(u.form==='line'?'↔️ Szyk w linii':'⬛ Szyk w bloku'); }
-  else if(o==='home'){ const b=buildings.get(u.home); if(!b){ disband(u); return; } const f=frontOf(b); if(f&&orderMove(u,f[0],f[1])){ u.order='home'; toast('🏕️ Oddział wraca do koszar'); } }
+  else if(o==='form'){ u.form=u.form==='line'?'block':'line'; if(u.order==='testudo') u.order='stand'; say(u.form==='line'?'↔️ Szyk w linii':'⬛ Szyk w bloku'); }
+  else if(o==='home'){ const b=buildings.get(u.home); if(!b){ disband(u); return; } const f=frontOf(b); if(f&&orderMove(u,f[0],f[1])){ u.order='home'; say('🏕️ Oddział wraca do koszar'); } }
   else if(o==='disband'){ disband(u); }
   if(!quiet) renderUnitBar(); }
 function disband(u){ removeUnitFire(u); const k=units.indexOf(u); if(k>=0) units.splice(k,1); if(selUnits.includes(u)) setSelection(selUnits.filter(x=>x!==u)); else renderHandbook(); if(itemsOpen&&curCat==='woj'&&curSub.woj==='units') renderItems(); }
