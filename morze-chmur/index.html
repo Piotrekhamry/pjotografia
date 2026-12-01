@@ -175,6 +175,8 @@ button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--l
 .offl{color:var(--mid)}
 .stats .wide{grid-column:1/-1}
 .fogb{color:#cfe3ff}
+.warnb{color:var(--mid)}
+.leadb{color:var(--muted)}
 .flake{animation:fall 4s linear infinite}
 @keyframes fall{0%{transform:translate(0,0)}50%{transform:translate(4px,45px)}100%{transform:translate(-2px,92px)}}
 .stats small a{color:var(--sea)}
@@ -560,9 +562,30 @@ function evalModel(md,summit,whenMin){
     }
   }
   return{sea,sun,combined:Math.round(Math.sqrt(sea*sun)),belowCloud,aboveClear,ccLow,ccMid,ccHigh,wind,top,inv,inCloud,levels:lv,
-    tS,wS,gust:v('wind_gusts_10m'),precip:v('precipitation'),fog,...snowInfo(h,idx,summit,lv,tS,inCloud,v)};
+    tS,wS,gust:v('wind_gusts_10m'),precip:v('precipitation'),fog,...snowInfo(h,idx,summit,lv,tS,inCloud,v),...riskInfo(h,idx)};
 }
 
+// ryzyko: opad w oknie ±2 h od wschodu oraz opad w ciągu 18 h przed (front tuż przed świtem)
+function riskInfo(h,idx){
+  const P=h.precipitation;if(!P)return{precWin:null,precPrev:null};
+  let w=0,pr=0;const i0=Math.round(idx);
+  for(let j=i0-2;j<=i0+2;j++)if(P[j]!=null)w=Math.max(w,P[j]);
+  for(let j=i0-18;j<i0-2;j++)if(j>=0&&P[j]!=null)pr+=P[j];
+  return{precWin:w,precPrev:pr};
+}
+// ostrożność: odległość w czasie, dzień po froncie, choć jeden model ze złą pogodą
+function applyRisk(a,per,daysAhead){
+  const v=per.filter(p=>p.r);a.warn=[];
+  const bad=v.filter(p=>p.r.precWin>=0.2||(p.r.wS!=null&&p.r.wS>=45));
+  if(bad.length){a.score=Math.min(a.score,50);a.warn.push(`${bad.map(p=>({'ECMWF IFS':'ECMWF','NOAA GFS':'GFS','DWD ICON':'ICON','Météo-France':'Météo-Fr.'}[p.name]||p.name)).join(', ')}: opad lub silny wiatr w oknie ${state.mode==='sunrise'?'wschodu':'zachodu'}`)}
+  const prev=mean(v.map(p=>p.r.precPrev));
+  if(prev!=null&&prev>=2){a.score=Math.min(a.score,70);a.postFront=true;a.warn.push('dzień po froncie – front może się spóźnić')}
+  a.lead=daysAhead;
+  if(daysAhead>=3){a.score=Math.min(Math.round(a.score*0.75),65)}
+  else if(daysAhead>=2){a.score=Math.min(Math.round(a.score*0.85),75)}
+  else if(daysAhead>=1){a.score=Math.min(a.score,85)}
+  a.combined=a.score;
+}
 function applySnow(a){
   if(a.snowing>=.5)a.score=a.combined=Math.round(a.score*0.6);
   else if(a.snow48>=3)a.score=a.combined=Math.min(100,a.score+5);
@@ -630,6 +653,8 @@ function explain(a){
   else if(a.aboveClear>=45)t.push('nad szczytem część chmur');
   else t.push('nad szczytem sporo chmur');
   if(a.inv>a.n/2)t.push('sygnał inwersji temperatury');
+  (a.warn||[]).forEach(w=>t.push('⚠️ '+w));
+  if(a.lead>=2)t.push(`prognoza na ${a.lead} dni do przodu – ocena obniżona, sprawdź wieczorem przed wyjazdem`);
   if(a.snowing>=.5)t.push('w chwili '+(state.mode==='sunrise'?'wschodu':'zachodu')+' może padać śnieg – słaba widoczność');
   else if(a.snow48>=2)t.push(`świeży śnieg w ostatnich 48 h (~${Math.round(a.snow48)} cm) – białe szczyty`);
   if(a.rime>=50)t.push('mróz i wilgoć – szansa na szadź');
@@ -658,14 +683,14 @@ function compute(){
   const rising=key==='sunrise',{lat,lon}=state.loc,days=[];
   (ref.daily.time||[]).forEach((d,i)=>{
     const t=(ref.daily[key]||[])[i];if(!t||toMin(t)<nowMin)return;
-    const tm=toMin(t);
+    const tm=toMin(t),daysAhead=Math.floor((tm-nowMin)/1440);
     const per=ok.map(m=>({id:m.id,name:m.name,r:evalModel(m.md,elev,tm)}));
     per.forEach(p=>{if(p.r){const hi=Math.max(p.r.sea,p.r.sun),lo=Math.min(p.r.sea,p.r.sun);p.r.combined=Math.round(clamp(hi+(lo>=50?(lo-50)*0.3:0),0,100))}});
     const trend=TREND.map(o=>{const off2=rising?o:-o,rs=ok.map(m=>evalModel(m.md,elev,tm+off2)).filter(Boolean);
       return{off:off2,n:rs.length,sea:rs.length?mean(rs.map(r=>r.sea)):null,sun:rs.length?mean(rs.map(r=>r.sun)):null,inCloud:rs.length?rs.filter(r=>r.inCloud).length/rs.length:0}});
     if(!rising)trend.sort((a,b)=>a.off-b.off);
     const agg=aggregate(per);
-    if(agg){applyFog(agg,elev,rising);applySnow(agg)}
+    if(agg){applyFog(agg,elev,rising);applySnow(agg);applyRisk(agg,per,daysAhead)}
     days.push({date:d,time:t,tm,per,agg,trend,sun:sunTimes(tm,off/60,lat,lon,rising)});
   });
   state.days=days;state.tz=ref.timezone_abbreviation||'';
@@ -765,7 +790,7 @@ function render(){
     return`<article class="day${i===bi?' top':''}" data-i="${i}" style="--i:${i};--c:${col(a.combined)}">
       <div class="dh" role="button" tabindex="0" aria-expanded="false">
         <div class="score"><svg viewBox="0 0 64 64"><circle class="trk" cx="32" cy="32" r="28"/><circle class="val" cx="32" cy="32" r="28" data-v="${a.combined}"/></svg><span class="num" data-v="${a.combined}">0</span></div>
-        <div class="dt"><b>${esc(date)}</b><div class="s">${label.toLowerCase()} ${time}${tz}${i===bi?' · <span class="star">★ najlepszy</span>':''}${a.fog>=50?' · <span class="fogb">🌫 mgła w dolinie</span>':''}${a.snowing>=.5?` · <span class="fogb">🌨 śnieg podczas ${sunrise?'wschodu':'zachodu'}</span>`:a.snow48>=2?` · <span class="fogb">❄️ świeży śnieg ~${Math.round(a.snow48)} cm</span>`:''}${a.rime>=50?' · <span class="fogb">✨ szadź</span>':''}</div><div class="vd"><span class="verdict">${v1}</span> <span class="what">${v2}</span></div></div>
+        <div class="dt"><b>${esc(date)}</b><div class="s">${label.toLowerCase()} ${time}${tz}${i===bi?' · <span class="star">★ najlepszy</span>':''}${a.fog>=50?' · <span class="fogb">🌫 mgła w dolinie</span>':''}${a.snowing>=.5?` · <span class="fogb">🌨 śnieg podczas ${sunrise?'wschodu':'zachodu'}</span>`:a.snow48>=2?` · <span class="fogb">❄️ świeży śnieg ~${Math.round(a.snow48)} cm</span>`:''}${a.rime>=50?' · <span class="fogb">✨ szadź</span>':''}${a.warn&&a.warn.length?' · <span class="warnb">⚠️ '+(a.postFront&&a.warn.length===1?'dzień po froncie':'ryzyko opadu/wiatru')+'</span>':''}${a.lead>=2?` · <span class="leadb">⏳ za ${a.lead} dni – niepewne</span>`:''}</div><div class="vd"><span class="verdict">${v1}</span> <span class="what">${v2}</span></div></div>
         ${sceneSVG(sceneType(a),i,a.snow48>=2)}
         <span class="opn"><span>Analiza</span>${CHEV}</span>
       </div>
