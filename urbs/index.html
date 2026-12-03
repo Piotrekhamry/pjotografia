@@ -1342,19 +1342,15 @@ D.temple=(b,r)=>{
 // Termy: wielka hala frigidarium ze sklepieniem krzyżowym i oknami termalnymi, okrągłe caldarium z kopułą,
 // tepidarium, natatio pod gołym niebem, palestra w portykach, posągi i piec (praefurnium)
 D.baths=(b,r)=>{
-  const BR='#d89c74', ST='#efe4d0', VAULT='#cfc6b5';
+  const BR='#d89c74', ST='#efe4d0', VAULT='#e4d6bc';
   b.box(5.9,0.12,5.9,0,0,0,STONE);
   // frigidarium – trzy przęsła sklepienia krzyżowego
-  b.box(3.6,1.45,2.0,-0.6,0.12,-1.5,BR); b.box(3.66,0.07,2.06,-0.6,1.57,-1.5,ST);
-  b.roofX(3.7,0.42,2.1,-0.6,1.64,-1.5,ROOF);
-  for(let k=0;k<3;k++){ const x=-1.8+k*1.2; b.box(0.9,0.36,0.1,x,1.64,-0.5,BR); b.roofZ(0.98,0.34,1.0,x,1.98,-0.98,ROOF); thermalWin(b,x,1.0,-0.49,0.36); }
+  vaultHall(b,3.6,1.45,2.0,-0.6,-1.5,0.12,BR,VAULT,3);
   for(const x of [-1.8,-0.6,0.6]) b.box(0.32,0.55,0.03,x,0.12,-0.49,DARK);
   for(const x of [-2.4,-1.2,0,1.2]) b.box(0.14,1.45,0.1,x,0.12,-0.48,ST);
   // tepidarium i okrągłe caldarium z kopułą od południa
-  b.box(1.2,1.2,1.2,1.75,0.12,-0.55,BR); b.roofX(1.3,0.3,1.3,1.75,1.32,-0.55,ROOF);
-  b.cyl(1.0,1.4,1.75,0.12,-1.85,BR,18); b.cyl(1.05,0.08,1.75,1.52,-1.85,ST,18); b.hemi(0.98,1.75,1.6,-1.85,VAULT,0.75);
-  b.cyl(0.14,0.04,1.75,1.6+0.735-0.02,-1.85,DARK,8);
-  for(let k=0;k<5;k++){ const a=Math.PI*1.15+k*Math.PI*0.17; b.box(0.03,0.5,0.22,1.75+Math.cos(a)*1.0,0.65,-1.85+Math.sin(a)*1.0,DARK,-a); }
+  b.box(1.2,1.0,1.0,1.75,0.12,-0.45,BR); thermDome(b,1.75,-0.55,0.12,0.5,1.1,BR,VAULT,6,false);
+  thermDome(b,1.75,-1.85,0.12,1.0,1.4,BR,VAULT,8);
   b.box(0.55,0.7,0.5,2.6,0.12,-2.55,BRICK2); b.cyl(0.08,0.4,2.6,0.82,-2.55,BRICK2,6); // praefurnium (piec)
   // natatio – basen pod gołym niebem
   b.box(3.4,0.12,1.55,-0.4,0.12,0.25,MARBLE); b.box(3.2,0.13,1.35,-0.4,0.12,0.25,WATERC);
@@ -1917,9 +1913,28 @@ D.garden=(b,r)=>{
 
 
 /* ---- wielkie termy cesarskie ---- */
-function vaultHall(b,w,h,d,x,z,y0,c,roof){ // hala ze sklepieniem kolebkowym wzdłuż x
-  b.box(w,h,d,x,y0,z,c);
-  b.add(new THREE.CylinderGeometry(d/2,d/2,w,14),roof,x,y0+h,z,0,0,Math.PI/2,0.5,1,1);
+// półwalec (górna połowa rury) wzdłuż x – sklepienie kolebkowe bez denek, które się przenikały
+function halfTube(b,r,len,x,y,z,c,sy=1){ b.add(new THREE.CylinderGeometry(r,r,len,20,1,true,0,Math.PI),c,x,y,z,0,0,Math.PI/2,1,1,sy); }
+// hala term: kolebka wzdłuż x, poprzeczne kolebki tworzą sklepienia krzyżowe, w lunetach wielkie okna termalne, żebra i gzyms
+function vaultHall(b,w,h,d,x,z,y0,c,roof,bays=0){
+  b.box(w,h,d,x,y0,z,c); b.box(w+0.07,0.07,d+0.07,x,y0+h,z,'#efe4d0');
+  const R=d/2, Y=y0+h+0.07, rib=shade(roof,0.06);
+  halfTube(b,R,w,x,Y,z,roof);
+  for(const s of [-1,1]){ b.at(x+s*w/2,Y,z,s*Math.PI/2,()=>b.add(new THREE.CircleGeometry(R,20,0,Math.PI),c,0,0,0)); thermalWin(b,x+s*(w/2+0.006),Y+0.03,z,R*0.6,s*Math.PI/2); }
+  const nr=Math.max(2,Math.round(w/0.65)); for(let k=0;k<=nr;k++) halfTube(b,R+0.022,0.05,x-w/2+0.03+(w-0.06)*k/nr,Y,z,rib);
+  if(bays>0){ const bw=w/bays, rt=Math.min(R*0.92,bw*0.42);
+    for(let k=0;k<bays;k++){ const bx=x-w/2+bw*(k+0.5);
+      b.at(bx,Y,z,Math.PI/2,()=>{ halfTube(b,rt,d+0.02,0,0,0,roof); halfTube(b,rt+0.02,0.05,-d/2+0.03,0,0,rib); halfTube(b,rt+0.02,0.05,d/2-0.03,0,0,rib); });
+      for(const s of [-1,1]){ b.at(bx,Y,z+s*(d/2+0.01),s>0?0:Math.PI,()=>b.add(new THREE.CircleGeometry(rt,16,0,Math.PI),c,0,0,0)); thermalWin(b,bx,Y+0.02,z+s*(d/2+0.016),rt*0.66,s>0?0:Math.PI); } } }
+}
+// rotunda z kopułą: bęben z łukowymi oknami, pierścienie schodkowe u nasady kopuły (jak w Panteonie), żebra i latarnia nad okulusem
+function thermDome(b,x,z,y0,R,hd,c,dc,nWin=8,lantern=true){
+  b.cyl(R,hd,x,y0,z,c,28); b.cyl(R+0.05,0.07,x,y0+hd,z,'#efe4d0',28);
+  for(let k=0;k<nWin;k++){ const a=(k+0.5)/nWin*Math.PI*2; b.at(x+Math.sin(a)*(R+0.004),y0+hd*0.3,z+Math.cos(a)*(R+0.004),a,()=>archHole(b,0,0,0,Math.min(0.34,R*0.3),hd*0.5,DARK,TRAV)); }
+  const y1=y0+hd+0.07; b.cyl(R*0.98,0.07,x,y1,z,dc,28); b.cyl(R*0.92,0.07,x,y1+0.07,z,shade(dc,0.03),28); b.cyl(R*0.86,0.06,x,y1+0.14,z,dc,28);
+  const Rd=R*0.84, yb=y1+0.18; b.add(new THREE.SphereGeometry(Rd,28,10,0,Math.PI*2,0,Math.PI/2),dc,x,yb,z,0,0,0,1,0.72,1);
+  for(let k=0;k<12;k++){ const a=k/12*Math.PI*2; b.add(new THREE.SphereGeometry(Rd+0.015,3,8,a-0.03,0.06,0,Math.PI/2),shade(dc,0.07),x,yb,z,0,0,0,1,0.72,1); }
+  const top=yb+Rd*0.72; if(lantern){ b.cyl(R*0.16,0.06,x,top-0.03,z,'#efe4d0',14); b.cyl(R*0.11,0.07,x,top+0.01,z,TRAV,10); b.cyl(R*0.13,0.03,x,top+0.08,z,'#efe4d0',10); b.sph(0.05,x,top+0.13,z,BRONZE); }
 }
 function palaestra(b,x,z,w,d){
   b.box(w,0.03,d,x,0.12,z,SAND);
@@ -1962,7 +1977,7 @@ D.caracalla=(b,r)=>{
   for(const sx of [-1,1]){ b.box(1.1,0.9,0.7,sx*2.9,0,-Dd/2+0.45,BR); b.roofX(1.2,0.25,0.8,sx*2.9,0.9,-Dd/2+0.45,ROOF); } // biblioteki
   // główny blok
   b.box(6.2,0.12,4.6,0,0,0.2,STONE);
-  vaultHall(b,2.6,1.9,1.5,0,0.2,0.12,BR,'#cfc6b5');               // frigidarium
+  vaultHall(b,2.6,1.9,1.5,0,0.2,0.12,BR,'#e4d6bc',3);               // frigidarium ze sklepieniami krzyżowymi
   for(const x of [-0.85,0,0.85]) thermalWin(b,x,1.25,0.96,0.34);
   for(const x of [-0.85,0,0.85]) b.box(0.3,0.6,0.03,x,0.2,0.96,DARK);
   b.box(3.2,0.9,0.25,0,0.12,1.95,BR);                             // ściana natatio
@@ -1970,10 +1985,10 @@ D.caracalla=(b,r)=>{
   for(const sx of [-1,1]){ palaestra(b,sx*2.2,0.2,1.7,2.6);
     b.box(0.5,1.2,4.6,sx*3.35,0.12,0.2,BR); b.roofZ(0.6,0.25,4.7,sx*3.35,1.32,0.2,ROOF);
     b.box(1.8,1.2,0.5,sx*2.2,0.12,1.75,BR); b.box(1.8,1.2,0.5,sx*2.2,0.12,-1.35,BR); }
-  b.box(1.6,1.3,0.9,0,0.12,-1.0,BR); b.roofX(1.7,0.3,1.0,0,1.42,-1.0,ROOF); // tepidarium
-  // ogromne okrągłe caldarium
-  b.cyl(1.25,1.9,0,0.12,-2.2,BR,20); b.cyl(1.3,0.09,0,2.02,-2.2,STONE,20); b.hemi(1.2,0,2.08,-2.2,'#cfc6b5',0.6);
-  for(let k=0;k<7;k++){ const a=Math.PI*0.6+k*Math.PI*0.3; b.box(0.03,0.75,0.26,Math.cos(a)*1.25,0.9,-2.2+Math.sin(a)*1.25,DARK,-a); }
+  b.box(1.6,1.1,0.6,0,0.12,-0.85,BR); thermDome(b,0,-0.95,0.12,0.42,1.25,BR,'#e4d6bc',6,false); // tepidarium
+  // ogromne okrągłe caldarium z kopułą
+  thermDome(b,0,-2.2,0.12,1.25,1.9,BR,'#e4d6bc',10);
+  for(const sx of [-1,1]) thermDome(b,sx*1.45,-2.55,0.12,0.42,1.1,BR,'#e4d6bc',5,false); // laconica – małe kopułki przy caldarium
   thermPark(b,r,W,Dd,(x,z)=>Math.abs(x)<3.7&&z>-2.4&&z<2.6 || Math.hypot(x,z+2.2)<1.6 || (Math.abs(x)>2.2&&Math.abs(x)<3.6&&z<-3.4),[[-2.5,3.4],[2.5,3.4]]);
 };
 D.diocletian=(b,r)=>{
@@ -1986,7 +2001,7 @@ D.diocletian=(b,r)=>{
   for(let k=0;k<9;k++){ const a=Math.PI/2+(k+0.5)/9*Math.PI; b.column(Math.sin(a)*2.2,Dd/2-0.1+Math.cos(a)*2.2,0.06,0.6,0.05,MARBLE); }
   // główny blok
   b.box(8.4,0.12,5.4,0,0,-0.9,STONE);
-  vaultHall(b,3.8,2.2,1.9,0,-0.9,0.12,BR,'#cfc6b5');               // frigidarium (dziś kościół)
+  vaultHall(b,3.8,2.2,1.9,0,-0.9,0.12,BR,'#e4d6bc',3);               // frigidarium (dziś kościół Michała Anioła)
   for(const x of [-1.2,0,1.2]){ b.add(new THREE.CylinderGeometry(0.4,0.4,0.05,10,1,false,Math.PI/2,Math.PI),DARK,x,1.85,0.06,Math.PI/2,0,0); }
   b.box(4.4,1.1,0.3,0,0.12,1.35,BR);
   b.box(4.2,0.1,1.1,0,0.12,0.6,MARBLE); b.box(4.0,0.11,0.95,0,0.12,0.6,WATERC);    // natatio
@@ -1994,10 +2009,10 @@ D.diocletian=(b,r)=>{
     b.box(0.6,1.4,5.4,sx*4.4,0.12,-0.9,BR); b.roofZ(0.7,0.28,5.5,sx*4.4,1.52,-0.9,ROOF);
     b.box(2.0,1.3,0.5,sx*3.0,0.12,1.1,BR); }
   // caldarium prostokątne z apsydami
-  b.box(3.0,1.8,1.5,0,0.12,-3.0,BR); b.add(new THREE.CylinderGeometry(0.75,0.75,3.0,12),'#cfc6b5',0,1.92,-3.0,0,0,Math.PI/2,0.45,1,1);
-  for(const x of [-1.0,0,1.0]){ b.add(new THREE.CylinderGeometry(0.42,0.42,1.6,12,1,false,Math.PI/2,Math.PI),BR,x,0.92,-3.75); b.hemi(0.42,x,1.72,-3.75,'#cfc6b5',0.6); }
-  b.box(2.0,1.4,0.9,0,0.12,-1.9,BR); b.roofX(2.1,0.3,1.0,0,1.52,-1.9,ROOF);
-  for(const sx of [-1,1]) for(const sz of [-1,1]){ b.cyl(0.55,0.9,sx*5.1,0.06,sz*3.9,BR,12); b.hemi(0.55,sx*5.1,0.96,sz*3.9,'#cfc6b5',0.6); }
+  vaultHall(b,3.0,1.8,1.5,0,-3.0,0.12,BR,'#e4d6bc',3);
+  for(const x of [-1.0,0,1.0]){ b.add(new THREE.CylinderGeometry(0.42,0.42,1.6,14,1,false,Math.PI/2,Math.PI),BR,x,0.92,-3.75); b.add(new THREE.SphereGeometry(0.42,14,6,Math.PI/2,Math.PI,0,Math.PI/2),'#e4d6bc',x,1.72,-3.75,0,0,0,1,0.8,1); archHole(b,x,0.4,-4.17,0.2,0.6,DARK,TRAV); }
+  thermDome(b,0,-1.9,0.12,0.62,1.5,BR,'#e4d6bc',6); // tepidarium
+  for(const sx of [-1,1]) for(const sz of [-1,1]) thermDome(b,sx*5.1,sz*3.9,0.06,0.55,0.9,BR,'#e4d6bc',6,false);
   thermPark(b,r,W,Dd,(x,z)=>(Math.abs(x)<4.8&&z>-3.9&&z<1.9) || Math.hypot(x,z-(Dd/2))<2.6 || (Math.abs(x)>4.5&&Math.abs(Math.abs(z)-3.9)<0.7),[[-3.7,3.1],[3.7,3.1]]);
   b.add(new THREE.RingGeometry(1.55,1.85,24,1,0,Math.PI).rotateX(-Math.PI/2),'#e3d3b0',0,0.07,Dd/2-0.1); thermFountain(b,0,Dd/2-1.1); for(const sx of [-1,1]) b.cypress(sx*1.2,Dd/2-0.75,0.55,0.06);
 };
@@ -2932,7 +2947,18 @@ function yardGeos(){ const g={}, mk=fn=>{ const b=new B(); fn(b); return b.geom(
   return g; }
 let YG=null;
 function yardMesh(k,n){ if(!YG) YG=yardGeos(); let m=YM[k]; if(!m||m.instanceMatrix.count<n){ if(m){ scene.remove(m); m.dispose(); } m=new THREE.InstancedMesh(YG[k],bMat,Math.max(16,Math.ceil(n*1.3))); m.castShadow=k!=='slab'&&k!=='cobble'; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); YM[k]=m; } return m; }
-function rebuildYards(){ const NN=N*N; yardKind=new Uint8Array(NN); const out={};
+// podmurówki: gdy budowla stoi na zboczu, pod niższą częścią rośnie ceglany cokół z arkadami (jak podbudowy Targów Trajana)
+let foundM=null;
+function rebuildFound(){ const bb=new B(); let any=false;
+  for(const b of buildings.values()){ const d=DEFS[b.type]; if(!d||b.type==='arcus'||!b.mesh) continue; const base=b.mesh.position.y; if(base<=0.01) continue; const [fw,fd]=fpSize(d,b.rot);
+    const inF=(i,j)=>i>=b.x&&i<b.x+fw&&j>=b.z&&j<b.z+fd;
+    for(let j=b.z;j<b.z+fd;j++) for(let i=b.x;i<b.x+fw;i++){ if(!inb(i,j)) continue; const g=hgt[I(i,j)]*LH, hh=base-g; if(hh<0.05) continue; any=true;
+      const x=wx(i), z=wx(j), br=(i*7+j*3)%3===0?'#c27f58':'#c98a63'; bb.box(1.0,hh,1.0,x,g,z,br); bb.box(1.02,0.05,1.02,x,base-0.05,z,'#e3d3b8');
+      for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(inF(ni,nj)) continue; const ng=inb(ni,nj)?hgt[I(ni,nj)]*LH:0, eh=base-Math.max(ng,g); if(eh<0.28) continue;
+        const ah=Math.min(0.55,eh-0.12), ry=Math.atan2(di,dj); bb.at(x+di*0.505,Math.max(ng,g)+0.03,z+dj*0.505,ry,()=>{ for(const a of [-0.24,0.24]) archHole(bb,a,0,0,0.26,ah,DARK,TRAV); bb.box(0.98,0.03,0.04,0,ah+0.06,0,'#e3d3b8'); }); } } }
+  if(foundM){ scene.remove(foundM); foundM.geometry.dispose(); foundM=null; }
+  if(!any) return; foundM=new THREE.Mesh(bb.geom(),bMat); foundM.castShadow=foundM.receiveShadow=true; scene.add(foundM); }
+function rebuildYards(){ try{ rebuildFound(); }catch(e){ console.error('found',e); } const NN=N*N; yardKind=new Uint8Array(NN); const out={};
   const put=(k,x,y,z,ry)=>{ (out[k]=out[k]||[]).push([x,y,z,ry]); };
   if(!todayMode){
   const big=new Uint8Array(NN), near=new Uint8Array(NN), fore=new Int8Array(NN).fill(-1);
@@ -3105,6 +3131,7 @@ function rebuildTerrain(){
   for(const k in TR){ TR[k].count=Math.min(n[k],TR[k].instanceMatrix.count); TR[k].instanceMatrix.needsUpdate=true; }
   syncDrawbridges();
   try{ rebuildGrass(); }catch(_){}
+  yardT=Math.max(yardT,0.25);
 }
 
 /* ---- linie ---- */
