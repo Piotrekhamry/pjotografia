@@ -135,6 +135,24 @@ body.photo #handbook{display:none!important}
 #hint{opacity:0;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dockh) + 18px + env(safe-area-inset-bottom) - var(--vfix,0px));background:rgba(60,45,32,.78);color:#fff;padding:7px 14px;border-radius:12px;font-size:12.5px;max-width:min(560px,calc(100% - 24px));text-align:center;pointer-events:none;z-index:4;transition:opacity .3s}
 #info{position:fixed;left:calc(12px + env(safe-area-inset-left));top:205px;width:330px;max-height:calc(100vh - var(--dockh) - 240px);overflow:auto;background:var(--panel);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px 12px;z-index:6;opacity:0;transform:translateX(-14px);pointer-events:none;transition:opacity .25s,transform .25s;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #info.show{opacity:1;transform:none;pointer-events:auto}
+#info .act.design{background:#efe4d2;color:var(--terra2)}
+#designer{position:fixed;left:calc(12px + env(safe-area-inset-left));top:110px;width:330px;max-height:calc(100vh - var(--dockh) - 200px);overflow:auto;background:var(--panel);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px 12px;z-index:7;opacity:0;transform:translateX(-14px);pointer-events:none;transition:opacity .25s,transform .25s}
+#designer.show{opacity:1;transform:none;pointer-events:auto}
+#designer .it{font-family:Cinzel,serif;font-weight:700;font-size:18px;color:var(--terra2);padding-right:30px}
+#designer .dsub{font-size:12.5px;opacity:.75;margin:3px 0 4px}
+#designer .x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:10px;background:#efe4d2;font-size:18px;cursor:pointer}
+#designer .dsec{font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--terra2);margin:10px 0 5px}
+#designer .dsw{display:flex;flex-wrap:wrap;gap:6px}
+#designer .dsw button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(0,0,0,.12);cursor:pointer;padding:0;font-size:14px;background:#f6efe3}
+#designer .dsw button.on{border:3px solid var(--terra);transform:scale(1.08)}
+#designer .dch{display:flex;flex-wrap:wrap;gap:6px}
+#designer .dch button{border:0;border-radius:11px;padding:7px 10px;background:#efe4d2;font-weight:700;font-size:13px;cursor:pointer;color:#4a3a2c}
+#designer .dch button.on{background:var(--terra);color:#fff}
+#designer .dfoot{display:flex;gap:8px;margin-top:12px}
+#designer .dfoot button{flex:1;border:0;border-radius:12px;padding:9px;font-weight:800;font-size:13.5px;cursor:pointer;background:#efe4d2;color:var(--terra2)}
+#designer .dfoot button.p{background:var(--terra);color:#fff}
+@media (max-width:640px){#designer{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--dockh) + 14px);max-height:38vh}}
+body.photo #designer{display:none!important}
 #info .it{font-family:Cinzel,serif;font-weight:700;font-size:19px;color:var(--terra2);padding-right:26px;letter-spacing:.04em}
 #info .era{display:inline-block;margin:5px 0 2px;background:#f0e2cc;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800}
 #info p{font-size:13.5px;line-height:1.5;margin:7px 0}
@@ -328,7 +346,7 @@ function mulberry(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let
 function vnoise(x,y,s){ const xi=Math.floor(x), yi=Math.floor(y), xf=x-xi, yf=y-yi; const u=xf*xf*(3-2*xf), v=yf*yf*(3-2*yf);
   const a=hash2(xi,yi,s), b=hash2(xi+1,yi,s), c=hash2(xi,yi+1,s), d=hash2(xi+1,yi+1,s);
   return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; }
-function shade(hex,amt){ const c=new THREE.Color(hex); const h={}; c.getHSL(h); c.setHSL(h.h,h.s,clamp(h.l+amt,0,1)); return '#'+c.getHexString(); }
+function shade(hex,amt){ if(CMAP){ const m=CMAP.get(hex); if(m) hex=m; } const c=new THREE.Color(hex); const h={}; c.getHSL(h); c.setHSL(h.h,h.s,clamp(h.l+amt,0,1)); return '#'+c.getHexString(); }
 const easeOutBack = t => { const c1=1.70158, c3=c1+1; return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2); };
 
 /* =========================================================
@@ -341,6 +359,19 @@ const WINL='#4b5d73';
 const MARBLE='#f5f0e6', STONE='#e6dcc7', STONE2='#dccfb4', TRAV='#e9dcc0', DARK='#5b4a3d', WIN='#6a584a', DOOR='#7a4f33',
       WOOD='#8f6040', BRONZE='#a87a45', GOLD='#d9b24c', RED='#b8382e', WATERC='#6cc3d5', SAND='#e6cd96', GREEN='#86b85e',
       HEDGE='#5c8c45', CYP='#4e7d40', BRICK='#cf8c66', BRICK2='#dba67f', ROOF='#c8643b', LEAD='#bdb6aa', WALLSTONE='#d9c8a5';
+// --- projektowanie budynków (jak w Tiny Glade): podmiana kolorów i ozdoby przy budowaniu geometrii
+let CMAP=null, CUR_ST=null, GHITS=null, STYLED=false;
+const INS_WALLS=['#e8b48f','#ecc995','#dda67e','#f0d2a0','#d99a72','#e9bd9a'];
+const WALL_SRC=new Set([...WALLS,...INS_WALLS]), ROOF_SRC=new Set([...ROOFS,ROOF]), WIN_SRC=new Set([WIN,WINL,DARK]);
+const ST_WALL=[['#f4ead6','Wapno'],['#f3d9a4','Żółć'],['#ecc995','Ochra'],['#e8a87c','Łosoś'],['#d98a6a','Terakota'],['#c4574a','Czerwień pompejańska'],['#cdd5b4','Szałwia'],['#c4d3da','Błękit']];
+const ST_ROOF=[['#c8643b','Dachówka'],['#d98b52','Jasna dachówka'],['#a8432f','Ciemna dachówka'],['#8f8d86','Ołów'],['#6f9a7c','Patyna'],['#c9a24e','Złocisty']];
+const ST_SHUT=[['#5f8a4a','Zielone'],['#3f6e8c','Niebieskie'],['#8a5a3a','Drewno'],['#b0412f','Czerwone']];
+const ST_FLOW=[['#e86a7a','Róże'],['#f2c14e','Nagietki'],['#b57edc','Lawenda'],['#fdfaf2','Lilie'],['#e94f4f','Maki']];
+function stCmap(S){ const m=new Map(); let k=0;
+  if(S.w!=null&&ST_WALL[S.w]) for(const c of WALL_SRC) m.set(c,shade(ST_WALL[S.w][0],((k++%3)-1)*0.025));
+  if(S.r!=null&&ST_ROOF[S.r]){ k=0; for(const c of ROOF_SRC) m.set(c,shade(ST_ROOF[S.r][0],((k++%3)-1)*0.02)); }
+  if(S.f!=null&&ST_FLOW[S.f]) for(const c of FLOWER_SET) m.set(c,ST_FLOW[S.f][0]);
+  return m; }
 
 /* =========================================================
    Geometrie bazowe i "Builder" do sklejania budynków
@@ -374,9 +405,15 @@ function batterGeo(kx,kz){ const k=kx+':'+kz; if(batterMemo[k]) return batterMem
   for(let v=0;v<p.count;v++) if(p.getY(v)>0){ p.setX(v,p.getX(v)*kx); p.setZ(v,p.getZ(v)*kz); } return batterMemo[k]=g; }
 const _hsl={};
 const _m=new THREE.Matrix4(), _q=new THREE.Quaternion(), _e=new THREE.Euler(), _p=new THREE.Vector3(), _s=new THREE.Vector3(), _col=new THREE.Color();
+function winInfo(g){ g.computeBoundingBox(); const bb=g.boundingBox, ex=bb.max.x-bb.min.x, ey=bb.max.y-bb.min.y, ez=bb.max.z-bb.min.z;
+  const thin=Math.min(ex,ez), al=Math.max(ex,ez); if(thin>0.06||al<0.05||al>0.36||ey<0.06||ey>0.36||bb.min.y<0.12) return null;
+  const ax=ex<ez?'x':'z', cx=(bb.min.x+bb.max.x)/2, cz=(bb.min.z+bb.max.z)/2, sg=(ax==='x'?cx:cz)>=0?1:-1;
+  return {ax,sg,ac:ax==='x'?cz:cx,al,y0:bb.min.y,h:ey,surf:ax==='x'?(sg>0?bb.max.x:bb.min.x):(sg>0?bb.max.z:bb.min.z)}; }
 class B{
   constructor(){ this.parts=[]; this.T=null; }
   add(geom,color,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1){
+    const c0=color; if(CMAP&&!this._dec){ const mc=CMAP.get(color); if(mc) color=mc; }
+    if(GHITS&&!this._dec){ if(WALL_SRC.has(c0)) GHITS.w++; else if(ROOF_SRC.has(c0)) GHITS.r++; else if(FLOWER_SET.has(c0)) GHITS.f++; }
     _e.set(rx,ry,rz); _q.setFromEuler(_e); _p.set(x,y,z); _s.set(sx,sy,sz); _m.compose(_p,_q,_s);
     if(this.T) _m.premultiply(this.T);
     const g = geom.index ? geom.toNonIndexed() : geom.clone();
@@ -386,8 +423,19 @@ class B{
     for(let i=0;i<n;i++){ arr[i*3]=_col.r; arr[i*3+1]=_col.g; arr[i*3+2]=_col.b; }
     g.setAttribute('color',new THREE.BufferAttribute(arr,3));
     g.clearGroups();
-    this.parts.push(g); return this;
+    this.parts.push(g);
+    if(geom===G.box&&WIN_SRC.has(c0)&&!this._dec&&(GHITS||CUR_ST)){ const wi=winInfo(g); if(wi){ if(GHITS) GHITS.n++; if(CUR_ST&&(CUR_ST.win|0)>0) this.winDeco(wi,CUR_ST); } }
+    return this;
   }
+  winDeco(wi,S){ const {ax,sg,ac,al,y0,h,surf}=wi, prevT=this.T; this._dec=true; this.T=null;
+    const put=(along,out,y,wd,ht,dp,col)=>{ if(ax==='x') this.box(dp,ht,wd,surf+sg*out,y,along,col); else this.box(wd,ht,dp,along,y,surf+sg*out,col); };
+    if(S.win&1){ const sc=(ST_SHUT[S.sc|0]||ST_SHUT[0])[0], pw=al*0.48;
+      for(const k of [-1,1]){ const a=ac+k*(al/2+pw/2+0.004); put(a,0.009,y0-0.005,pw,h+0.01,0.016,sc); put(a,0.018,y0+h*0.3,pw*0.8,0.012,0.004,shade(sc,-0.16)); put(a,0.018,y0+h*0.65,pw*0.8,0.012,0.004,shade(sc,-0.16)); } }
+    if((S.win&2)&&y0>0.3){ const bw=al+0.16, rc=S.win&1?WOOD:'#efe6d4';
+      put(ac,0.055,y0-0.06,bw,0.025,0.11,STONE);
+      put(ac,0.105,y0-0.035,bw,0.075,0.014,rc); for(const k of [-1,1]) put(ac+k*bw/2,0.055,y0-0.035,0.014,0.075,0.1,rc);
+      if(Math.abs(Math.sin(ac*37.1+y0*91.7))>0.35) put(ac+al*0.32,0.07,y0-0.035,0.06,0.045,0.04,(ST_FLOW[S.f|0]||ST_FLOW[0])[0]); }
+    this.T=prevT; this._dec=false; }
   box(w,h,d,x,y,z,c,ry=0){ if(FLOWER_SET.has(c)) return this.planter(w,h,d,x,y,z,c,ry); return this.add(G.box,c,x,y+h/2,z,0,ry,0,w,h,d); }
   planter(w,h,d,x,y,z,c,ry){ // skrzynka/rabata: zielone liście i rząd kwiatów z płatkami
     this.add(G.box,'#5c8f40',x,y+h*0.45,z,0,ry,0,w,h*0.9,d);
@@ -1468,9 +1516,9 @@ function modCtx(b){ const t=b.type, h0=hgt[I(b.x,b.z)], o={fam:[],rd:[],ct:[],ow
   o.cv=modCluster(b); return o; }
 const modCache=new Map();
 function modGeomFor(b){ const c=modCtx(b), fl=floorsOf(b), v=(b.seed>>>0)%DEFS[b.type].v;
-  const key=b.type+':'+v+':'+fl+':'+[c.fam,c.rd,c.ct,c.gd,c.gn,c.dg,c.dgn].map(a=>a.join('')).join('|')+(c.garden?'g':'')+':'+c.cv.toFixed(3)+':'+c.courts.join(';');
+  const key=b.type+':'+v+':'+fl+':'+[c.fam,c.rd,c.ct,c.gd,c.gn,c.dg,c.dgn].map(a=>a.join('')).join('|')+(c.garden?'g':'')+':'+c.cv.toFixed(3)+':'+c.courts.join(';')+stKey(b);
   if(modCache.has(key)) return modCache.get(key);
-  const B0=new B(); D[b.type](B0,mulberry(v*9973+typeHash(b.type)),{fl,...c}); const g=B0.geom(); if(modCache.size>3000) modCache.clear(); modCache.set(key,g); return g; }
+  const g=stBuild(b,()=>{ const B0=new B(); D[b.type](B0,mulberry(v*9973+typeHash(b.type)),{fl,...c}); return B0.geom(); }); if(modCache.size>3000) modCache.clear(); modCache.set(key,g); return g; }
 // pomocnicze: sąsiad w siatce 3×3 (piętra) i „członek tej samej bryły” do wspólnego dachu
 function modNear(o,fl){ const fam=o.fam||[0,0,0,0], dg=o.dg||[0,0,0,0];
   return (di,dj)=>{ if(!di&&!dj) return fl; if(!di||!dj) return fam[dj===1?0:dj===-1?2:di===1?1:3]; return dg[(di===1?0:1)+(dj===1?0:2)]; }; }
@@ -1843,6 +1891,18 @@ D.watchtower=(b,r)=>{
 };
 D.cypress=(b,r)=>{ b.cypress(-0.22,-0.18,0.7+r()*0.2); b.cypress(0.2,0.15,0.85+r()*0.2); b.cypress(-0.15,0.25,0.55); };
 D.pine=(b,r)=>{ b.cyl(0.04,0.7,0,0,0,WOOD,6,0.03); b.add(G.box,WOOD,0.08,0.62,0,0,0,-0.7,0.03,0.2,0.03); b.sph(0.36,0,0.82,0,'#6a9a4a',0.4); b.sph(0.22,0.12,0.92,0.05,'#78a854',0.45); };
+// dobudówka: parterowe skrzydło z dachem pulpitowym, przyklejone tyłem (-z) do domu, z pergolą winorośli od frontu
+D.annex=(b,r)=>{ const wc=WALLS[0], v=r()<0.5;
+  b.box(0.84,0.36,0.5,0,0,-0.22,wc); b.box(0.88,0.05,0.54,0,0,-0.22,shade(wc,-0.12)); b.box(0.84,0.2,0.05,0,0.36,-0.445,wc);
+  b.add(G.box,ROOF,0,0.47,-0.2,0.3,0,0,0.94,0.04,0.64);
+  b.box(0.15,0.25,0.03,-0.16,0.02,0.04,DOOR); b.box(0.11,0.12,0.03,0.2,0.14,0.04,WIN);
+  if(v){ for(const x of [-0.38,0.38]) b.box(0.035,0.36,0.035,x,0,0.4,WOOD);
+    b.box(0.84,0.03,0.035,0,0.36,0.4,WOOD); for(const x of [-0.3,-0.1,0.1,0.3]) b.box(0.025,0.02,0.4,x,0.39,0.22,WOOD);
+    b.box(0.82,0.035,0.38,0,0.41,0.22,'#7da353'); for(const x of [-0.25,0.05,0.28]) b.sph(0.03,x,0.37,0.38,'#7b4a8a');
+    b.box(0.3,0.04,0.09,0.12,0.1,0.3,WOOD); b.box(0.3,0.02,0.1,0.12,0.14,0.3,'#d7c6a3'); }
+  else { b.box(0.84,0.025,0.4,0,0,0.25,'#e0d2b0'); b.cyl(0.11,0.06,0.18,0.02,0.25,STONE,10); b.cyl(0.08,0.015,0.18,0.065,0.25,WATERC,10);
+    b.cypress(-0.3,0.3,0.42,0.02); b.cyl(0.035,0.12,-0.05,0.02,0.36,'#c9743f',7,0.02); }
+};
 D.garden=(b,r)=>{
   b.box(1.9,0.04,1.9,0,0,0,'#8fc06a');
   b.box(1.9,0.045,0.22,0,0,0,'#e6d7b5'); b.box(0.22,0.045,1.9,0,0,0,'#e6d7b5');
@@ -2032,6 +2092,7 @@ const DEFS={
   pyramid:{name:'Piramida',cat:'ozd',w:2,d:2,v:1,decor:true},
   arch:{name:'Łuk triumfalny',cat:'ozd',w:1,d:1,v:1,onRoad:true,decor:true},
   fountain:{name:'Fontanna',cat:'ozd',w:1,d:1,v:1,decor:true},
+  annex:{name:'Dobudówka',cat:'domy',w:1,d:1,v:2,decor:true},
   statue:{name:'Posąg',cat:'ozd',w:1,d:1,v:4,decor:true},
   column:{name:'Kolumna',cat:'ozd',w:1,d:1,v:1,decor:true},
   cypress:{name:'Cyprysy',cat:'ozd',w:1,d:1,v:4,decor:true},
@@ -2040,11 +2101,47 @@ const DEFS={
 const geomCache=new Map();
 function typeHash(s){ let h=7; for(const ch of s) h=(h*31+ch.charCodeAt(0))|0; return h; }
 let BUILD_DRY=false;
+// ---- styl budynku: klucz, budowa z podmianą kolorów, ozdoby wokół bryły ----
+const ST_LOOK=['w','r','f','win','sc','mu','sc2','pl','fg'];
+function stLive(b){ const S=b&&b.st; if(!S) return null; return (S.w!=null||S.r!=null||S.f!=null||S.win||S.mu||S.sc2||S.pl||S.fg)?S:null; }
+const SIDE_N=[[1,0],[-1,0],[0,-1],[0,1]]; // lokalne ściany: 0:+x 1:-x 2:-z 3:+z
+function stSides(b){ const def=DEFS[b.type], [fw,fd]=fpSize(def,b.rot), th=b.type==='house'?0:(b.rot|0)*Math.PI/2, c=Math.cos(th), s2=Math.sin(th);
+  return SIDE_N.map(([nx,nz])=>{ const wx=Math.round(nx*c+nz*s2), wz=Math.round(-nx*s2+nz*c); const cells=[];
+    if(wx) for(let j=b.z;j<b.z+fd;j++) cells.push([wx>0?b.x+fw:b.x-1,j]); else for(let i=b.x;i<b.x+fw;i++) cells.push([i,wz>0?b.z+fd:b.z-1]);
+    return cells.every(([i,j])=>inb(i,j)&&!bld[I(i,j)])?1:0; }); }
+function stKey(b){ const S=stLive(b); if(!S) return ''; return '|S'+ST_LOOK.map(k=>S[k]??'').join(',')+':'+((S.mu||S.sc2||S.pl)?stSides(b).join(''):''); }
+function stBuild(b,fn,front){ const S=stLive(b), pC=CMAP, pS=CUR_ST, pH=GHITS, H={w:0,r:0,f:0,n:0}; CMAP=S?stCmap(S):null; CUR_ST=S; GHITS=H; let g;
+  try{ g=fn(); } finally{ CMAP=pC; CUR_ST=pS; GHITS=pH; }
+  g.userData.hits=H; if(!S||!(S.mu||S.sc2||S.pl||S.fg)) return g;
+  const ex=stExtras(b,g,S,front??3); if(!ex) return g; const m=mergeGeometries([g,ex],false); ex.dispose(); m.computeBoundingBox(); m.computeBoundingSphere(); m.userData.hits=H; return m; }
+function statue(bb,x,y,z,col,k=1,pose=0){ bb.box(0.075*k,0.075*k,0.075*k,x,y,z,col===GOLD?MARBLE:STONE); const y1=y+0.075*k;
+  bb.cyl(0.03*k,0.12*k,x,y1,z,col,7,0.022*k); bb.sph(0.021*k,x,y1+0.145*k,z,col);
+  bb.add(G.box,col,x+0.03*k,y1+0.1*k,z,0,0,pose?-0.9:-0.35,0.016*k,0.09*k,0.016*k);
+  bb.add(G.box,col,x-0.027*k,y1+0.08*k,z,0,0,0.25,0.016*k,0.08*k,0.016*k); }
+function stExtras(b,g,S,front){ const def=DEFS[b.type], hw=def.w/2, hd=def.d/2, open=stSides(b), bb=new B(); bb._dec=true;
+  const wallC=S.w!=null&&ST_WALL[S.w]?shade(ST_WALL[S.w][0],-0.04):STONE;
+  // pozycja przy ścianie k: along – wzdłuż ściany, inset – w głąb od krawędzi działki
+  const P=(k,along,inset)=>k===0?[hw-inset,along]:k===1?[-hw+inset,along]:k===2?[along,-hd+inset]:[along,hd-inset];
+  const Lk=k=>k<2?2*hd:2*hw;
+  if(S.mu){ const segs=(k,a0,a1)=>{ if(a1-a0<0.02) return; const [x,z]=P(k,(a0+a1)/2,0.035), L=a1-a0;
+      if(k<2){ bb.box(0.045,0.11,L,x,0,z,wallC); bb.box(0.065,0.025,L+0.01,x,0.11,z,'#efe6d2'); } else { bb.box(L,0.11,0.045,x,0,z,wallC); bb.box(L+0.01,0.025,0.065,x,0.11,z,'#efe6d2'); } };
+    for(let k=0;k<4;k++){ if(!open[k]) continue; const L=Lk(k)/2-0.01;
+      if(k===front){ segs(k,-L,-0.17); segs(k,0.17,L); for(const a of [-0.17,0.17]){ const [x,z]=P(k,a,0.035); bb.box(0.075,0.17,0.075,x,0,z,wallC); bb.sph(0.03,x,0.2,z,'#efe6d2'); } }
+      else segs(k,-L,L); } }
+  if(S.sc2&&open[front]!==undefined){ const L=Lk(front); for(const a of [-1,1]){ const [x,z]=P(front,a*Math.min(0.31,L*0.31),0.045); statue(bb,x,0,z,S.sc2===2?BRONZE:MARBLE,1,a>0); } }
+  if(S.pl){ const L=Lk(front), fc=(ST_FLOW[S.f|0]||ST_FLOW[0])[0]; for(const a of [-1,1]){ const [x,z]=P(front,a*(L/2-0.075),0.05);
+      bb.cyl(0.035,0.05,x,0,z,'#b8643a',8,0.05); bb.box(0.07,0.02,0.07,x,0.05,z,'#9a5230'); if(a>0) bb.cypress(x,z,0.32,0.06); else bb.sph(0.055,x,0.1,z,fc); } }
+  if(S.fg){ const pos=g.attributes.position; let my=-1e9; for(let v=0;v<pos.count;v++) my=Math.max(my,pos.getY(v));
+    let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(let v=0;v<pos.count;v++) if(pos.getY(v)>my-0.012){ const x=pos.getX(v), z=pos.getZ(v); x0=Math.min(x0,x); x1=Math.max(x1,x); z0=Math.min(z0,z); z1=Math.max(z1,z); }
+    const k=0.75, col=S.fg===2?MARBLE:GOLD, pts=[]; if(x1-x0>0.2||z1-z0>0.2){ if(x1-x0>=z1-z0){ pts.push([x0+0.04,(z0+z1)/2],[x1-0.04,(z0+z1)/2]); if(x1-x0>0.9) pts.push([(x0+x1)/2,(z0+z1)/2]); } else { pts.push([(x0+x1)/2,z0+0.04],[(x0+x1)/2,z1-0.04]); if(z1-z0>0.9) pts.push([(x0+x1)/2,(z0+z1)/2]); } }
+    else pts.push([(x0+x1)/2,(z0+z1)/2]);
+    pts.forEach(([x,z],n)=>statue(bb,x,my-0.01,z,col,k,n%2)); }
+  if(!bb.parts.length) return null; return bb.geom(); }
 function getGeom(type,seed,fl=null,opt={}){
-  const def=DEFS[type]; const v=(seed>>>0)%def.v; const key=type+':'+v+(fl?':'+fl:'')+(opt.dry?':d':'')+(opt.nice?':n':'');
+  const def=DEFS[type]; const v=(seed>>>0)%def.v; const key=type+':'+v+(fl?':'+fl:'')+(opt.dry?':d':'')+(opt.nice?':n':'')+(opt.b?stKey(opt.b):'');
   if(geomCache.has(key)) return geomCache.get(key);
   let g;
-  try{ const b=new B(); BUILD_DRY=!!opt.dry; D[type](b,mulberry(v*9973+typeHash(type)),{fl,nice:!!opt.nice}); BUILD_DRY=false; g=b.geom(); if(opt.dry) recolorDry(g); }
+  try{ g=stBuild(opt.b||null,()=>{ const b=new B(); BUILD_DRY=!!opt.dry; try{ D[type](b,mulberry(v*9973+typeHash(type)),{fl,nice:!!opt.nice,st:opt.b?.st}); } finally{ BUILD_DRY=false; } const g0=b.geom(); if(opt.dry) recolorDry(g0); return g0; }); }
   catch(err){ console.error('Błąd budynku',type,err); const b=new B(); b.box(def.w*0.9,0.5,def.d*0.9,0,0,0,'#d33'); g=b.geom(); }
   geomCache.set(key,g); return g;
 }
@@ -3114,6 +3211,7 @@ function addBuilding(type,x,z,rot,seed,anim=true,lm=null,fl=null){
   if(todayMode){ applyTodayTo(buildings.get(id),true); }
   if(type==='barbican') attachPortcullis(buildings.get(id));
   if(type==='house') markHouses(x,z);
+  if(STYLED) setTimeout(()=>restyleNear(x,z,fw,fd),0);
   arcusDirty=true;
   if(anim){ buildings.get(id).justPlaced=true; buildings.get(id).u=1; }
   if(constr) startConstruction(buildings.get(id));
@@ -3126,6 +3224,9 @@ function removeBuilding(id){ trailsDirty=true;
   const b=buildings.get(id); if(!b) return;
   const [fw,fd]=fpSize(DEFS[b.type],b.rot);
   for(let j=b.z;j<b.z+fd;j++) for(let i=b.x;i<b.x+fw;i++) if(inb(i,j)&&bld[I(i,j)]===id) bld[I(i,j)]=0;
+  if(b.st&&b.st.ax){ const a=annexOf(b); if(a) setTimeout(()=>{ if(buildings.has(a.id)) removeBuilding(a.id); },0); }
+  if(b.type==='annex'&&b.st&&b.st.own){ const o=ownerOf(b); if(o&&o.st){ delete o.st.ax; } }
+  if(STYLED) setTimeout(()=>restyleNear(b.x,b.z,fw,fd),0);
   buildGroup.remove(b.mesh); buildings.delete(id); arcusDirty=true; labelsDirty=true; waterNetDirty=true; beautyDirty=true; if(b.type==='house') markHouses(b.x,b.z);
   chariots.delete(id);
   dirtyTerrain=true; dirtyRoads=true; dirtySave=true;
@@ -3175,9 +3276,9 @@ function houseCtx(b){
 }
 function houseGeomFor(b){
   const c=houseCtx(b), v=(b.seed>>>0)%DEFS.house.v;
-  const key=`H${v}|${c.fl}|${c.nf.join(',')}|${c.br}|${c.front}|${c.rd}|${c.nice}|${c.ln}|${c.tier}`;
+  const key=`H${v}|${c.fl}|${c.nf.join(',')}|${c.br}|${c.front}|${c.rd}|${c.nice}|${c.ln}|${c.tier}`+stKey(b);
   if(geomCache.has(key)) return geomCache.get(key);
-  let g; try{ const bb=new B(); buildHouse(bb,mulberry(v*7919+31),c); tierDeco(bb,c,v); g=bb.geom(); }
+  let g; try{ g=stBuild(b,()=>{ const bb=new B(); buildHouse(bb,mulberry(v*7919+31),c); tierDeco(bb,c,v); return bb.geom(); },c.front); }
   catch(err){ console.error('kamienica',err); g=getGeom('house',b.seed,c.fl); }
   geomCache.set(key,g); return g;
 }
@@ -3214,7 +3315,7 @@ function buildHouse(b,r,c){
       for(const t of [0.27,0.73]){ face(k,a0+L*t,0,y,0.1,0.14,0.03,R[(k*13+f*5+(t>0.5?7:0))%64]<0.45?WINL:WIN); face(k,a0+L*t,0.012,y-0.025,0.14,0.025,0.05,'#f1e9db'); face(k,a0+L*t,0.008,y+0.14,0.13,0.02,0.035,shade(wc,0.05)); }
       if(f>=1){
         const q=R[k*8+f];
-        if(q<0.24){ // balkon z kwiatami
+        if(q<0.24&&!(CUR_ST&&(CUR_ST.win&2))){ // balkon z kwiatami
           const bw=L*0.62, ac=(a0+a1)/2;
           face(k,ac,0.08,f*fh+0.01,bw,0.035,0.16,WOOD);
           face(k,ac,0.155,f*fh+0.045,bw,0.1,0.02,WOOD);
@@ -3306,7 +3407,7 @@ function clearCell(i,j){ const id=I(i,j); if(bld[id]) removeBuilding(bld[id]); s
    ========================================================= */
 function rle(a){ const out=[]; let prev=a[0],c=0; for(let k=0;k<a.length;k++){ if(a[k]===prev) c++; else { out.push(prev+'*'+c); prev=a[k]; c=1; } } out.push(prev+'*'+c); return out.join(','); }
 function unrle(s,n){ const a=new Uint8Array(n); let p=0; for(const part of s.split(',')){ const [v,c]=part.split('*').map(Number); a.fill(v,p,p+c); p+=c; } return a; }
-function serialize(){ const bl=[]; for(const b of buildings.values()) bl.push(b.u||b.fl?[b.type,b.x,b.z,b.rot,b.seed,b.lm||0,b.fl||0,b.u?1:0]:b.lm?[b.type,b.x,b.z,b.rot,b.seed,b.lm]:[b.type,b.x,b.z,b.rot,b.seed]); const o={v:2,N,t:rle(terrain),r:rle(road),l:rle(line),b:bl}; if(biome!=='italia') o.bm=biome; if(hillMax) o.h=rle(hgt); if(sharp.some(v=>v)) o.sh=rle(sharp); if(romeYear!==null) o.ry=romeYear; if(rebuild) o.rb=rebuild.targets.map(t=>[t.type,t.x,t.z,t.rot,t.lm,t.done?1:0]); if(scenery) o.sc=scenery; if(typeof fleet!=='undefined'&&fleet.length) o.fs=fleet.map(f=>[f.h,f.s,f.c]); return JSON.stringify(o); }
+function serialize(){ const bl=[]; for(const b of buildings.values()) bl.push(b.u||b.fl?[b.type,b.x,b.z,b.rot,b.seed,b.lm||0,b.fl||0,b.u?1:0]:b.lm?[b.type,b.x,b.z,b.rot,b.seed,b.lm]:[b.type,b.x,b.z,b.rot,b.seed]); const o={v:2,N,t:rle(terrain),r:rle(road),l:rle(line),b:bl}; { const sts=[]; let k=0; for(const b of buildings.values()){ if(b.st&&Object.keys(b.st).length) sts.push([k,b.st]); k++; } if(sts.length) o.st=sts; } if(biome!=='italia') o.bm=biome; if(hillMax) o.h=rle(hgt); if(sharp.some(v=>v)) o.sh=rle(sharp); if(romeYear!==null) o.ry=romeYear; if(rebuild) o.rb=rebuild.targets.map(t=>[t.type,t.x,t.z,t.rot,t.lm,t.done?1:0]); if(scenery) o.sc=scenery; if(typeof fleet!=='undefined'&&fleet.length) o.fs=fleet.map(f=>[f.h,f.s,f.c]); return JSON.stringify(o); }
 function clearWorld(){ try{ units.length=0; selectUnit(null); extraFires.length=0; }catch(_){} romeYear=null; aqLvlDirty=true; arcusDirty=true; brDirty=true; if(typeof arcBridgeGroup!=='undefined') arcBridgeGroup.clear();
   if(typeof setScenery!=='undefined') setScenery(null);
   if(typeof clearRebuildMarkers!=='undefined'){ clearRebuildMarkers(); rebuild=null; triumph=null; race=null; games=null; follow=null; cortege=null; }
@@ -3324,7 +3425,8 @@ function deserialize(str){
   const o=JSON.parse(str); if(!o||!o.N) throw new Error('zły zapis'); biome=BIOMES[o.bm]?o.bm:'italia'; try{ applyBiome(); }catch(_){}
   if(o.N!==N) resizeWorld(o.N); else { clearWorld(); alloc(o.N); }
   terrain.set(unrle(o.t,N*N)); road.set(unrle(o.r,N*N)); line.set(unrle(o.l,N*N)); if(o.h) hgt.set(unrle(o.h,N*N)); else hgt.fill(0); if(o.sh) sharp.set(unrle(o.sh,N*N)); else sharp.fill(0); calcHillMax();
-  for(const [type,x,z,rot,seed,lm,fl,u] of o.b){ if(!DEFS[type]) continue; const id=addBuilding(type,x,z,rot,seed,false,lm||null,fl||null); if(u) buildings.get(id).u=1; }
+  const ids=[]; for(const [type,x,z,rot,seed,lm,fl,u] of o.b){ if(!DEFS[type]){ ids.push(0); continue; } const id=addBuilding(type,x,z,rot,seed,false,lm||null,fl||null); ids.push(id); if(u) buildings.get(id).u=1; }
+  for(const [k,st] of (o.st||[])){ const b=buildings.get(ids[k]); if(b&&st){ b.st=st; STYLED=true; if(b.type!=='house') try{ refreshGeom(b); }catch(_){} } }
   setScenery(o.sc||null); romeYear=o.ry??null; if(typeof updateEraLabel==='function') updateEraLabel();
   if(o.rb){ rebuild={targets:o.rb.map(([type,x,z,rot,lm,done])=>({type,x,z,rot,lm,done:!!done}))}; buildRebuildMarkers(); }
   if(todayMode) for(let id=0;id<N*N;id++) if(line[id]) dirtyLines.add(id);
@@ -4295,12 +4397,13 @@ function touchUp(e){
 }
 let lastTapB=null, recruitFrom=null;
 function tapInfo(c){
+  closeDesigner();
   if(!c||!c.inside){ hideInfo(); return; }
   if(toggleDrawAt(c)) return; toggleBarbican(c); const id=bld[I(c.i,c.j)]; let key=null;
   lastTapB=null; if(id){ const b=buildings.get(id); lastTapB=b; if(RECRUIT[b.type]&&!todayMode){ recruitFrom=b; curCat='woj'; curSub.woj='units'; itemsOpen=true; renderCats(); renderItems(); } if(b.type==='port'&&!todayMode){ fleetPort=b; curCat='drogi'; curSub.drogi='fleet'; itemsOpen=true; renderCats(); renderItems(); } key=b.lm&&INFO[b.lm]?b.lm:b.type; pulses.push({m:b.mesh,t:0}); }
   else if(line[I(c.i,c.j)]){ key=['','l-wall','l-aq','l-moat','l-pons'][line[I(c.i,c.j)]]; if((lineMeshes.get(I(c.i,c.j))?.userData.key||'').startsWith('aqe')) key='aqEnd'; }
   else if(road[I(c.i,c.j)]) key=road[I(c.i,c.j)]===2?'r-wide':'r-narrow';
-  if(key&&INFO[key]){ showInfo(key); sfx('tick'); } else hideInfo();
+  if(key&&INFO[key]){ showInfo(key); sfx('tick'); } else if(lastTapB&&canDesign(lastTapB)){ openDesigner(lastTapB); sfx('tick'); } else hideInfo();
 }
 function confirmPending(){
   if(!pending) return; const p=pending;
@@ -4663,6 +4766,44 @@ INFO.watchtower={name:'Wieża strażnicza',era:'na granicach imperium – od I w
   today:'Na dawnym limesie zachowały się fundamenty wielu wież; kilka zrekonstruowano, a odcinek limesu jest na liście UNESCO.'};
 let infoAuto=true, infoKey=null;
 const infoEl=document.getElementById('info');
+// ---- 🎨 projektowanie wyglądu budynku ----
+const designEl=document.createElement('div'); designEl.id='designer'; document.body.appendChild(designEl);
+let designB=null;
+const ANNEX_T=new Set(['house','domus','insula','hut','taberna']);
+function canDesign(b){ return b&&!todayMode&&b.type!=='arcus'&&!!DEFS[b.type]; }
+function openDesigner(b){ designB=b; hideInfo(); renderDesigner(); designEl.classList.add('show'); designEl.scrollTop=0; }
+function closeDesigner(){ if(!designB&&!designEl.classList.contains('show')) return; designEl.classList.remove('show'); designB=null; }
+function stClean(S){ for(const k of Object.keys(S)) if(S[k]==null||S[k]===false||(S[k]===0&&!['w','r','f','sc'].includes(k))) delete S[k]; }
+function restyle(b){ b.mesh.geometry=geomOfB(b); softWobble(b.mesh,0.7); const a=b.st&&b.st.ax?annexOf(b):null; if(a){ a.st.w=b.st.w; a.st.r=b.st.r; stClean(a.st); a.mesh.geometry=geomOfB(a); } dirtySave=true; }
+function applySt(b,mut){ if(!buildings.has(b.id)) return closeDesigner(); pushUndo(); STYLED=true; b.st=b.st||{}; mut(b.st); stClean(b.st); if(!Object.keys(b.st).length) delete b.st; restyle(b); sfx('pop'); renderDesigner(); }
+function renderDesigner(){ const b=designB; if(!b||!buildings.has(b.id)){ closeDesigner(); return; }
+  const S=b.st||{}, def=DEFS[b.type], h=b.mesh.geometry.userData.hits||{w:1,r:1,f:0,n:0}, nm=INFO[b.lm]?.name||def.name;
+  const sw=(title,k,pal)=>`<div class="dsec">${title}</div><div class="dsw"><button data-k="${k}" data-v="" class="${S[k]==null?'on':''}" title="Jak było">↺</button>`+pal.map(([c,n],i)=>`<button data-k="${k}" data-v="${i}" class="${S[k]===i?'on':''}" style="background:${c}" title="${n}"></button>`).join('')+'</div>';
+  const ch=(k,lab,on)=>`<button data-t="${k}" class="${on?'on':''}">${lab}</button>`;
+  let html=`<button class="x" aria-label="Zamknij">×</button><div class="it">🎨 ${nm}</div><div class="dsub">Dobierz kolory i ozdoby – zmiany widać od razu, cofniesz je strzałką ↶</div>`;
+  if(h.w) html+=sw('Ściany','w',ST_WALL);
+  if(h.r) html+=sw('Dach','r',ST_ROOF);
+  if(h.n){ const w=S.win|0; html+=`<div class="dsec">Okna</div><div class="dch">${ch('win0','Zwykłe',!w)}${ch('win1','Okiennice',w===1)}${ch('win2','Balkony',w===2)}${ch('win3','Okiennice i balkony',w===3)}</div>`; if(w&1) html+=sw('Kolor okiennic','sc',ST_SHUT); }
+  if(h.f||S.pl||(S.win&2)) html+=sw('Kwiaty','f',ST_FLOW);
+  html+=`<div class="dsec">Ozdoby</div><div class="dch">${ch('sc2','🗿 Rzeźby przy wejściu'+(S.sc2===2?' · brąz':S.sc2?' · marmur':''),S.sc2)}${ch('fg','✨ Figury na dachu'+(S.fg===2?' · marmur':S.fg?' · złote':''),S.fg)}${ch('mu','🧱 Murek',S.mu)}${ch('pl','🏺 Donice',S.pl)}${ANNEX_T.has(b.type)?ch('ax','🏡 Dobudówka',S.ax):''}</div>`;
+  if(def.v>1){ const v=(b.seed>>>0)%def.v; html+=`<div class="dsec">Układ</div><div class="dch">${ch('vp','◀',0)}<button disabled style="cursor:default">wariant ${v+1} z ${def.v}</button>${ch('vn','▶',0)}</div>`; }
+  html+=`<div class="dfoot"><button data-f="rnd" class="p">🎲 Losuj</button><button data-f="reset">↺ Przywróć</button></div>`;
+  designEl.innerHTML=html;
+  designEl.querySelector('.x').onclick=closeDesigner;
+  designEl.querySelectorAll('.dsw button').forEach(bt=>bt.onclick=()=>{ const k=bt.dataset.k, v=bt.dataset.v===''?null:+bt.dataset.v; applySt(b,s2=>{ s2[k]=v; }); });
+  designEl.querySelectorAll('.dch button[data-t]').forEach(bt=>bt.onclick=()=>{ const t=bt.dataset.t;
+    if(t.startsWith('win')) return applySt(b,s2=>{ s2.win=+t[3]; });
+    if(t==='sc2') return applySt(b,s2=>{ s2.sc2=((s2.sc2|0)+1)%3; });
+    if(t==='fg') return applySt(b,s2=>{ s2.fg=((s2.fg|0)+1)%3; });
+    if(t==='mu'||t==='pl') return applySt(b,s2=>{ s2[t]=s2[t]?0:1; });
+    if(t==='ax'){ if(S.ax){ const a=annexOf(b); pushUndo(); if(a) removeBuilding(a.id); delete b.st.ax; stClean(b.st); sfx('thud'); dirtySave=true; renderDesigner(); return; }
+      pushUndo(); b.st=b.st||{}; const a=placeAnnex(b); if(!a){ undoStack.pop(); toast('🏡 Dobudówka potrzebuje wolnego pola obok – na tym samym poziomie terenu, bez drogi i wody'); return; } b.st.ax=1; sfx('pop'); dirtySave=true; renderDesigner(); return; }
+    if(t==='vp'||t==='vn'){ const n=def.v, v=(b.seed>>>0)%n, nv=(v+(t==='vn'?1:n-1))%n; pushUndo(); b.seed=((b.seed>>>0)-v+nv)>>>0; restyle(b); sfx('pop'); renderDesigner(); } });
+  designEl.querySelector('[data-f=rnd]').onclick=()=>applySt(b,s2=>{ const R=Math.random, ax=s2.ax, own=s2.own; for(const k of Object.keys(s2)) delete s2[k]; if(ax) s2.ax=ax; if(own) s2.own=own;
+    if(h.w) s2.w=Math.floor(R()*ST_WALL.length); if(h.r) s2.r=R()<0.4?null:Math.floor(R()*ST_ROOF.length); if(h.n){ s2.win=Math.floor(R()*4); s2.sc=Math.floor(R()*ST_SHUT.length); }
+    s2.f=Math.floor(R()*ST_FLOW.length); s2.sc2=R()<0.3?1+Math.floor(R()*2):0; s2.fg=R()<0.25?1+Math.floor(R()*2):0; s2.mu=R()<0.35?1:0; s2.pl=R()<0.45?1:0; });
+  designEl.querySelector('[data-f=reset]').onclick=()=>applySt(b,s2=>{ const ax=s2.ax, own=s2.own; for(const k of Object.keys(s2)) delete s2[k]; if(ax) s2.ax=ax; if(own) s2.own=own; });
+}
 function infoKeyFor(t){ if(!t) return null; if(t.id==='r-narrowd') return 'r-narrow'; if(t.id==='r-wided') return 'r-wide'; if(t.type&&INFO[t.type]) return t.type; if(INFO[t.id]) return t.id; return null; }
 function showInfo(key){
   const d=INFO[key]; if(!d){ hideInfo(); return; }
@@ -4674,6 +4815,7 @@ function showInfo(key){
   const a=acts[key]; if(a){ const bt=document.createElement('button'); bt.className='act'; bt.textContent=a[0]; bt.onclick=a[1]; infoEl.appendChild(bt); }
   { const hb=lastTapB&&buildings.has(lastTapB.id)?lastTapB:null; if(hb&&GROW_T.includes(hb.type)&&!todayMode){ const nd=needsOf(hb), h=document.createElement('div'); h.className='dyk'; h.textContent='Mieszkańcy'; infoEl.appendChild(h);
     const p=document.createElement('p'); p.innerHTML=`Mieszkają tu <b>${TIER_N[Math.max(hb.tier|0,nd.t)]}</b>.`+(nd.miss.length?` Aby dom awansował, w pobliżu brakuje: ${nd.miss.join(', ')}.`:(nd.t>=3?' To najzamożniejsi mieszkańcy miasta.':'')); infoEl.appendChild(p); } }
+  { const hb=lastTapB&&buildings.has(lastTapB.id)?lastTapB:null; if(hb&&canDesign(hb)&&(INFO[hb.lm]?hb.lm:hb.type)===key){ const bt=document.createElement('button'); bt.className='act design'; bt.textContent='🎨 Projektuj wygląd'; bt.onclick=()=>openDesigner(hb); infoEl.appendChild(bt); } }
   infoEl.querySelector('.x').onclick=hideInfo;
   infoEl.classList.add('show'); infoEl.scrollTop=0;
 }
@@ -5981,8 +6123,20 @@ function spawnPedsNear(b,n){
    ========================================================= */
 const NEED_WATER=new Set(['fountain','baths','caracalla','diocletian','trajanbaths','nymphaeum']);
 let aqWet=new Uint8Array(0), roadWet=new Uint8Array(0), aqDist=new Int16Array(0), waterNetDirty=true, waterInit=true, dryHint=false;
-function buildGeom(b){ return getGeom(b.type,b.seed,b.fl,{dry:NEED_WATER.has(b.type)&&b.wet===false,nice:!!b.nice}); }
-function refreshGeom(b){ b.mesh.geometry=b.type==='house'?houseGeomFor(b):(b.type==='arcus'?arcusGeomFor(b):isMod(b.type)?modGeomFor(b):buildGeom(b)); }
+function buildGeom(b){ return getGeom(b.type,b.seed,b.fl,{dry:NEED_WATER.has(b.type)&&b.wet===false,nice:!!b.nice,b}); }
+function restyleNear(x,z,fw,fd){ const seen=new Set(); for(let j=z-1;j<=z+fd;j++) for(let i=x-1;i<=x+fw;i++){ if(!inb(i,j)) continue; const id=bld[I(i,j)]; if(!id||seen.has(id)) continue; seen.add(id); const b=buildings.get(id);
+    if(b&&stLive(b)&&(b.st.mu||b.st.sc2||b.st.pl)&&b.type!=='house'&&!isMod(b.type)&&b.type!=='arcus'&&!b.mesh.material.clippingPlanes) refreshGeom(b); } }
+function annexOf(b){ for(const a of buildings.values()) if(a.type==='annex'&&a.st&&a.st.own&&a.st.own[0]===b.x&&a.st.own[1]===b.z) return a; return null; }
+function ownerOf(a){ const id=inb(a.st.own[0],a.st.own[1])?bld[I(a.st.own[0],a.st.own[1])]:0; return id?buildings.get(id):null; }
+function frontDir(b){ return b.type==='house'?[[1,0],[-1,0],[0,-1],[0,1]][FRONT_FACE[b.rot]??3]:FACE_DIR[b.rot|0]; }
+function placeAnnex(b){ const [fw,fd]=fpSize(DEFS[b.type],b.rot), h0=hgt[I(b.x,b.z)], fr=frontDir(b), cand=[];
+  for(let r=0;r<4;r++){ const [di,dj]=FACE_DIR[r]; const cells=[];
+    if(di) for(let j=b.z;j<b.z+fd;j++) cells.push([di>0?b.x+fw:b.x-1,j]); else for(let i=b.x;i<b.x+fw;i++) cells.push([i,dj>0?b.z+fd:b.z-1]);
+    for(const [i,j] of cells){ if(!inb(i,j)) continue; const id=I(i,j); if(bld[id]||road[id]||line[id]||terrain[id]===2||hgt[id]!==h0) continue; cand.push({i,j,r,pen:(di===fr[0]&&dj===fr[1])?2:(di===-fr[0]&&dj===-fr[1])?0:1}); } }
+  if(!cand.length) return null; cand.sort((a,c)=>a.pen-c.pen); const c=cand[0];
+  const id=addBuilding('annex',c.i,c.j,c.r,(b.seed*7+3)>>>0,true); const a=buildings.get(id); a.st={own:[b.x,b.z],w:b.st?.w,r:b.st?.r}; refreshGeom(a); return a; }
+function geomOfB(b){ return b.type==='house'?houseGeomFor(b):(b.type==='arcus'?arcusGeomFor(b):isMod(b.type)?modGeomFor(b):buildGeom(b)); }
+function refreshGeom(b){ b.mesh.geometry=geomOfB(b); }
 function bWet(b){ const [fw,fd]=fpSize(DEFS[b.type],b.rot);
   for(let j=b.z-1;j<=b.z+fd;j++) for(let i=b.x-1;i<=b.x+fw;i++) if(inb(i,j)&&roadWet[I(i,j)]) return true;
   for(let j=b.z-3;j<b.z+fd+3;j++) for(let i=b.x-3;i<b.x+fw+3;i++) if(inb(i,j)&&aqWet[I(i,j)]) return true;
