@@ -2526,7 +2526,7 @@ const TRSPEC={trunk:[new THREE.CylinderGeometry(0.035,0.045,1,5).translate(0,0.5
   oak:[new THREE.IcosahedronGeometry(0.27,1).scale(1,0.82,1),'#557f3a',3],
   palm:[mergeGeometries([...Array(7)].map((_,k)=>new THREE.BoxGeometry(0.34,0.012,0.07).translate(0.17,0,0).rotateZ(-0.35-(k%2)*0.2).rotateY(k/7*Math.PI*2)).concat([new THREE.SphereGeometry(0.035,5,4)])),'#5f9a3a',2]};
 const TR={}; let tCap=0; let landM=null, softM=null, softMat=null, cliffM=null, capM=null, stairM=null, cliffCell=[], capCell=[];
-function stairGeo(){ const b=new B(); const n=4; for(let k=0;k<n;k++) b.box(0.9,LH*(k+1)/n,0.5-k*0.125,0,0,0.25+k*0.0625,'#d8ccb4'); b.box(0.06,LH+0.05,0.5,-0.47,0,0.25,'#efe7d8'); b.box(0.06,LH+0.05,0.5,0.47,0,0.25,'#efe7d8'); return b.geom(); }
+function stairGeo(){ const b=new B(); const n=4; for(let k=0;k<n;k++){ b.box(0.9,LH*(k+1)/n,0.5-k*0.125,0,0,0.25+k*0.0625,'#d8ccb4'); for(const sx of [-1,1]){ b.box(0.06,LH*(k+1)/n+0.03,0.125,sx*0.45,0,k*0.125+0.0625,'#efe7d8'); b.box(0.075,0.02,0.135,sx*0.45,LH*(k+1)/n+0.03,k*0.125+0.0625,'#f6f0e4'); } } return b.geom(); }
 function makeHillMeshes(cap){
   for(const m of [cliffM,capM,stairM]) if(m){ scene.remove(m); m.dispose(); }
   const cg=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0); { const pp=cg.attributes.position; for(let v=0;v<pp.count;v++) if(pp.getY(v)<0.5){ pp.setX(v,pp.getX(v)*1.42); pp.setZ(v,pp.getZ(v)*1.42); } cg.computeVertexNormals(); }
@@ -2908,11 +2908,56 @@ grassMat.onBeforeCompile=sh=>{ sh.uniforms.uT=waterU; sh.vertexShader='uniform f
 grassMat.customProgramCacheKey=()=>'urbs-grass-blades'+WARP.key;
 const grassM=new THREE.InstancedMesh(grassGeo,grassMat,GRASS_MAX); grassM.count=0; grassM.frustumCulled=false; grassM.receiveShadow=true; grassM.setColorAt(0,new THREE.Color(1,1,1)); scene.add(grassM);
 const flowerM=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.014,0),new THREE.MeshStandardMaterial({roughness:0.7}),Math.floor(GRASS_MAX/10)); flowerM.count=0; flowerM.frustumCulled=false; flowerM.setColorAt(0,new THREE.Color(1,1,1)); scene.add(flowerM);
+// ---- zagospodarowanie wolnych pól: place przy wielkich budowlach, przedproża przed domami, zaułki między domami ----
+let yardKind=new Uint8Array(0), yardT=0; const YM={}, YHOME=new Set(['house','insula','domus','hut','insblock','villa','tabrow','taberna','horreum','annex']);
+function yardGeos(){ const g={}, mk=fn=>{ const b=new B(); fn(b); return b.geom(); };
+  g.slab=mk(b=>{ b.box(1.0,0.022,1.0,0,0,0,'#cdbf9f'); const C=['#ece2cb','#e4d8bd','#efe6d2','#e0d3b6']; for(let a=0;a<2;a++) for(let c=0;c<2;c++) b.box(0.485,0.012,0.485,-0.25+a*0.5,0.02,-0.25+c*0.5,C[a*2+c]); });
+  g.cobble=mk(b=>{ b.box(1.0,0.02,1.0,0,0,0,'#b8a888'); const C=['#d3c4a4','#c9b998','#ddd0b2']; let k=0; for(let a=0;a<4;a++) for(let c=0;c<4;c++){ const o=(c%2)*0.12; b.box(0.21,0.012,0.21,-0.375+a*0.25+o*0.5-0.03,0.018,-0.375+c*0.25,C[(k++)%3]); } });
+  g.foreG=mk(b=>{ b.box(0.28,0.022,1.0,0,0,0,'#e6dbc2'); for(let c=0;c<4;c++) b.box(0.24,0.01,0.22,0,0.02,-0.375+c*0.25,c%2?'#efe6d2':'#e2d6bb');
+    for(const sx of [-1,1]){ b.box(0.3,0.05,0.62,sx*0.31,0,0.02,'#8a6a48'); b.box(0.27,0.06,0.58,sx*0.31,0.03,0.02,sx>0?'#e86a7a':'#f2c14e'); }
+    for(const sx of [-1,1]){ b.cyl(0.04,0.07,sx*0.2,0,0.42,'#b8643a',8,0.055); b.sph(0.055,sx*0.2,0.12,0.42,GREEN); } b.cypress(0.36,-0.38,0.4); b.sph(0.09,-0.36,0.09,-0.38,'#7fae55'); });
+  g.foreP=mk(b=>{ b.box(1.0,0.022,1.0,0,0,0,'#cdbf9f'); for(let a=0;a<3;a++) for(let c=0;c<3;c++) b.box(0.32,0.012,0.32,-0.333+a*0.333,0.02,-0.333+c*0.333,(a+c)%2?'#e9dfc8':'#ddd0b4');
+    for(const sx of [-1,1]){ b.cyl(0.05,0.1,sx*0.3,0.02,0.36,'#b8643a',8,0.07); b.cypress(sx*0.3,0.36,0.38,0.1); }
+    b.box(0.34,0.04,0.1,0.1,0.1,-0.3,STONE); for(const x of [-0.04,0.24]) b.box(0.05,0.1,0.08,x,0.02,-0.3,STONE2); b.sph(0.06,-0.32,0.08,-0.34,'#b57edc'); });
+  g.foreV=mk(b=>{ b.box(0.3,0.022,1.0,0,0,0,'#d9ccb0'); for(const sx of [-1,1]){ for(let c=0;c<5;c++) b.box(0.1,0.03,0.06,sx*0.2,0.01,-0.4+c*0.2,'#c9b896'); }
+    for(const sx of [-1,1]) b.box(0.045,0.32,0.045,sx*0.2,0,0.3,WOOD); b.box(0.46,0.03,0.05,0,0.32,0.3,WOOD); b.box(0.5,0.03,0.24,0,0.34,0.22,'#7da353'); for(const x of [-0.12,0.1]) b.sph(0.03,x,0.31,0.3,'#7b4a8a');
+    for(const sx of [-1,1]) b.box(0.26,0.12,0.06,sx*0.36,0,-0.2,HEDGE); b.sph(0.1,0.34,0.12,-0.36,'#86b85e'); b.sph(0.045,0.36,0.2,-0.33,'#f2c14e'); });
+  g.tree=mk(b=>{ b.cyl(0.13,0.09,0,0.02,0,STONE,10); b.cyl(0.11,0.012,0,0.1,0,'#7a5b3a',10); b.cyl(0.025,0.28,0,0.1,0,WOOD,6); b.sph(0.16,0,0.42,0,'#7fa35a',0.8); b.sph(0.11,0.07,0.5,0.04,'#8fb466',0.8); });
+  g.bench=mk(b=>{ for(const sx of [-1,1]){ b.box(0.33,0.035,0.1,sx*0.12,0.08,0.3,STONE); b.box(0.05,0.08,0.08,sx*0.12+(sx*0.11),0.02,0.3,STONE2); b.box(0.05,0.08,0.08,sx*0.12-(sx*0.11),0.02,0.3,STONE2); } b.cyl(0.07,0.1,0,0.02,-0.25,'#b8643a',8,0.09); b.sph(0.08,0,0.16,-0.25,'#e86a7a'); });
+  g.statue=mk(b=>{ b.box(0.2,0.1,0.2,0,0.02,0,STONE2); b.box(0.15,0.05,0.15,0,0.12,0,MARBLE); statue(b,0,0.17,0,MARBLE,1.6); });
+  g.well=mk(b=>{ b.cyl(0.15,0.13,0,0.02,0,MARBLE,12); b.cyl(0.12,0.01,0,0.14,0,WATERC,12); for(const sx of [-1,1]) b.box(0.03,0.22,0.03,sx*0.13,0.14,0,WOOD); b.box(0.3,0.025,0.03,0,0.36,0,WOOD); });
+  g.amph=mk(b=>{ for(const [x,z,s] of [[-0.1,0.05,1],[0.06,-0.04,0.9],[0.12,0.12,0.8],[-0.02,0.18,0.85]]){ b.cyl(0.045*s,0.13*s,x,0.02,z,'#c47a45',7,0.03*s); b.sph(0.045*s,x,0.1*s+0.02,z,'#c47a45'); } });
+  g.barrel=mk(b=>{ for(const [x,z] of [[-0.12,0.05],[0.05,0.08],[-0.03,-0.1]]){ b.cyl(0.07,0.15,x,0.02,z,'#8f6040',8); b.cyl(0.072,0.015,x,0.06,z,'#5b4a3d',8); b.cyl(0.072,0.015,x,0.12,z,'#5b4a3d',8); } b.box(0.16,0.12,0.16,0.22,0.02,-0.15,'#a67a4d'); });
+  g.pots=mk(b=>{ for(const [x,c] of [[-0.3,'#e86a7a'],[-0.1,'#f2c14e'],[0.12,'#b57edc'],[0.32,GREEN]]){ b.cyl(0.04,0.07,x,0.02,0.4,'#b8643a',7,0.05); b.sph(0.05,x,0.12,0.4,c); } });
+  return g; }
+let YG=null;
+function yardMesh(k,n){ if(!YG) YG=yardGeos(); let m=YM[k]; if(!m||m.instanceMatrix.count<n){ if(m){ scene.remove(m); m.dispose(); } m=new THREE.InstancedMesh(YG[k],bMat,Math.max(16,Math.ceil(n*1.3))); m.castShadow=k!=='slab'&&k!=='cobble'; m.receiveShadow=true; m.frustumCulled=false; scene.add(m); YM[k]=m; } return m; }
+function rebuildYards(){ const NN=N*N; yardKind=new Uint8Array(NN); const out={};
+  const put=(k,x,y,z,ry)=>{ (out[k]=out[k]||[]).push([x,y,z,ry]); };
+  if(!todayMode){
+  const big=new Uint8Array(NN), near=new Uint8Array(NN), fore=new Int8Array(NN).fill(-1);
+  const isBig=b=>{ const d=DEFS[b.type]; return d&&!d.decor&&d.cat!=='woj'&&d.w*d.d>=4&&!YHOME.has(b.type)&&b.type!=='arcus'; };
+  for(const b of buildings.values()){ const d=DEFS[b.type]; if(!d) continue; const [fw,fd]=fpSize(d,b.rot);
+    if(isBig(b)){ for(let j=b.z-3;j<b.z+fd+3;j++) for(let i=b.x-3;i<b.x+fw+3;i++){ if(!inb(i,j)) continue; const r=Math.max(b.x-i,i-(b.x+fw-1),b.z-j,j-(b.z+fd-1),0); const id=I(i,j); big[id]=big[id]?Math.min(big[id],r):r; } continue; }
+    if(d.decor||d.cat==='woj') continue;
+    for(let j=b.z-2;j<b.z+fd+2;j++) for(let i=b.x-2;i<b.x+fw+2;i++) if(inb(i,j)) near[I(i,j)]=1;
+    if(fw*fd<=4){ const f=frontDir(b); let cells=[]; if(f[0]) for(let j=b.z;j<b.z+fd;j++) cells.push([f[0]>0?b.x+fw:b.x-1,j]); else for(let i=b.x;i<b.x+fw;i++) cells.push([i,f[1]>0?b.z+fd:b.z-1]);
+      if(cells.length>1) cells=[cells[Math.floor(cells.length/2)]]; for(const [i,j] of cells) if(inb(i,j)) fore[I(i,j)]=FACE_DIR.findIndex(q=>q[0]===-f[0]&&q[1]===-f[1]); } }
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const id=I(i,j), t=terrain[id]; if((t!==0&&t!==1)||bld[id]||road[id]||line[id]) continue;
+    if(courtOwn&&courtOwn.length===NN&&courtOwn[id]) continue; const h=hgt[id]; let flat=true; for(const [di,dj] of DIRS8) if(lvAt(i+di,j+dj)!==h&&inb(i+di,j+dj)){ flat=false; break; } if(!flat) continue;
+    let nb=0; for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(inb(ni,nj)&&bld[I(ni,nj)]&&!DEFS[buildings.get(bld[I(ni,nj)])?.type]?.decor) nb++; }
+    const x=wx(i), z=wx(j), y=h*LH, r=hash2(i,j,771), rr=Math.floor(hash2(i,j,772)*4)*Math.PI/2;
+    if(fore[id]>=0){ yardKind[id]=2; const [di,dj]=FACE_DIR[fore[id]], ry=Math.atan2(di,dj); put(r<0.45?'foreG':r<0.75?'foreP':'foreV',x,y,z,ry); continue; }
+    const bd=big[id]; if(bd===1||(bd&&bd<=3&&near[id])||(bd===0&&false)){ yardKind[id]=1; put('slab',x,y,z,rr); const q=hash2(i,j,773);
+      if(q<0.14) put('tree',x,y,z,rr); else if(q<0.22) put('bench',x,y,z,rr); else if(q<0.27) put('statue',x,y,z,rr); else if(q<0.31) put('well',x,y,z,rr); else if(q<0.36) put('amph',x+0.25,y,z-0.2,rr); continue; }
+    if(nb>=2){ yardKind[id]=3; put('cobble',x,y,z,rr); const q=hash2(i,j,774); if(q<0.2) put('barrel',x,y,z,rr); else if(q<0.38) put('pots',x,y,z,rr); else if(q<0.48) put('amph',x,y,z,rr); else if(q<0.56) put('bench',x,y,z,rr); } } }
+  if(!YG) YG=yardGeos();
+  for(const k of Object.keys(YG)){ const L=out[k]||[]; if(!L.length&&!YM[k]) continue; const m=yardMesh(k,L.length); L.forEach(([x,y,z,ry],n)=>setInst(m,n,x,y,z,1,1,1,ry)); m.count=L.length; m.instanceMatrix.needsUpdate=true; } }
 function rebuildGrass(){ grassT=12; if(!grassOn){ grassM.count=0; flowerM.count=0; return; }
   let tw=null; try{ tw=trailWear.length===N*N?trailWear:null; }catch(_){}
   let k=0, f=0; const C=new THREE.Color(), G=['#ffffff','#e9f2d6','#d9e8b8','#f2eed0'], FL=['#f4f1e6','#f2c14e','#e86a7a','#b57edc','#f08a4b'];
   const per=(IS_MOBILE?4:12)*GRASS_D, nearW=(i,j)=>{ for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++){ const ni=i+di, nj=j+dj; if(inb(ni,nj)&&terrain[I(ni,nj)]===2) return true; } return false; };
-  outer: for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const id=I(i,j), t=terrain[id]; if(t===1||t===2||t===4||t===5||bld[id]||road[id]||line[id]) continue; if(nearW(i,j)) continue; if(tw&&tw[id]>0.25) continue;
+  outer: for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const id=I(i,j), t=terrain[id]; if(t===1||t===2||t===4||t===5||bld[id]||road[id]||line[id]) continue; if(yardKind.length===N*N&&yardKind[id]) continue; if(nearW(i,j)) continue; if(tw&&tw[id]>0.25) continue;
     const B=BIO(), dry=Math.min(1,vnoise(i/7,j/7,511)+B.dry*0.6); const n=Math.round(per*B.gd*(t===3?0.6:1)*(0.6+0.8*vnoise(i/3.5,j/3.5,512)));
     const dg=[]; for(const [sx,sz] of DIAG) if(inb(i+sx,j)&&inb(i,j+sz)&&diagLink(i+sx,j,-sx,sz)) dg.push([sx,sz,road[I(i+sx,j)]===1?0.37:0.5]);
     for(let q=0;q<n;q++){ if(k>=GRASS_MAX) break outer; const x=wx(i)+(hash2(i*8+q,j,521)-0.5)*0.96, z=wx(j)+(hash2(i,j*8+q,522)-0.5)*0.96, sc=0.7+hash2(i+q,j,523)*0.75;
@@ -2972,7 +3017,7 @@ function rebuildTerrain(){
     let lo=h; if(h&&!sm&&!tierB&&!shore){ for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; lo=Math.min(lo,inb(ni,nj)?hgt[I(ni,nj)]:0); }
       for(let L=lo;L<h-0;L++){ if(nc>=cliffM.instanceMatrix.count) break; cliffCell[nc]=id; setInst(cliffM,nc,x,L*LH,z,1,L===h-1?LH-0.07:LH,1); _C.set((hash2(i,j,91+L)<0.3?ROCKY:GRASSY)[(L+i+j)%3]); cliffM.setColorAt(nc,_C); nc++; }
       capCell[ncap]=id; setInst(capM,ncap++,x,hb+0.001,z,1,lo<h?0.075:0.02,1); }
-    if(r&&line[id]!==4) for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(!inb(ni,nj)) continue; const nid=I(ni,nj); if(road[nid]&&line[nid]!==4&&hgt[nid]===h+1) setInst(stairM,nst++,x,hb,z,1,1,1,Math.atan2(di,dj)); }
+    if(r&&line[id]!==4) for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(!inb(ni,nj)) continue; const nid=I(ni,nj); if(road[nid]&&line[nid]!==4&&hgt[nid]===h+1) setInst(stairM,nst++,x,hb,z,(road[id]===2&&road[nid]===2)?1:0.72,1,1,Math.atan2(di,dj)); }
     if(t===1&&!softDrawn) tile('plot',x,z,0,0.02);
     else if(t===2){ const f=fd[id]; let ry=0, flow=false;
       if(f>=0){ let dx=0, dz=0; for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(isW(ni,nj)&&fd[I(ni,nj)]===f+1){ dx+=di; dz+=dj; } } if(!dx&&!dz) for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(isW(ni,nj)&&fd[I(ni,nj)]===f-1){ dx-=di; dz-=dj; } } if(dx||dz){ if(Math.abs(dx)>=Math.abs(dz)) dz=0; else dx=0; ry=Math.atan2(-Math.sign(dz),Math.sign(dx)); flow=true; } }
@@ -3893,7 +3938,7 @@ function drawTrails(){ let k=0; const C=new THREE.Color(), G1=new THREE.Color('#
     C.copy(G1).lerp(D1,clamp(wr,0,1)); seg(cx,cz,p0[0],p0[1],0.07+0.09*clamp(wr,0,1)); }
   trailM.count=k; trailM.instanceMatrix.needsUpdate=true; if(trailM.instanceColor) trailM.instanceColor.needsUpdate=true; }
 let trailWalkers=0;
-function trailsStep(dt){ if(trailsDirty) rebuildTrails(); trailDrawT-=dt; if(trailDrawT<=0){ trailDrawT=0.8; drawTrails(); }
+function trailsStep(dt){ if(trailsDirty){ rebuildTrails(); yardT=0.35; } if(yardT>0){ yardT-=dt; if(yardT<=0){ try{ rebuildYards(); rebuildGrass(); }catch(e){ console.error('yards',e); } } } trailDrawT-=dt; if(trailDrawT<=0){ trailDrawT=0.8; drawTrails(); }
   if(!peopleOn||todayMode) return; trailWalkers=0; for(const a of agents) if(a.mode==='trail') trailWalkers++;
   for(const t of trails){ t.next-=dt*(1-0.7*ENV.nightF); if(t.next>0||trailWalkers>=45) continue; t.next=6+rnd()*14; spawnTrailWalker(t,true); trailWalkers++; } }
 function trailPts(t,out){ const pts=t.cells.map(v=>road[v]?[wx(v%N),wx((v/N)|0)]:tPt(v%N,(v/N)|0)); const b=buildings.get(t.b); if(b){ const p=b.mesh.position; pts.unshift([p.x*0.35+pts[0][0]*0.65,p.z*0.35+pts[0][1]*0.65]); } return out?pts:pts.reverse(); }
