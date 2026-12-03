@@ -284,9 +284,9 @@ if(VIVID) THREE.ShaderChunk.dithering_fragment=THREE.ShaderChunk.dithering_fragm
   c+=(1.0-smoothstep(0.0,0.5,l))*vec3(-0.025,0.0,0.05)+smoothstep(0.55,1.0,l)*vec3(0.03,0.016,-0.022);
   gl_FragColor.rgb=clamp(c,0.0,1.0); }`;
 THREE.ShaderChunk.project_vertex=THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;',
-  '#ifdef URBS_WARP\n\t{ vec4 uwp = modelMatrix * mvPosition;\n\t#ifdef URBS_RIGID\n\t\tuwp.xz = urbsRigid( uwp.xz, ( modelMatrix * vec4(0.0,0.0,0.0,1.0) ).xz );\n\t#else\n\t\tuwp.xz = urbsWarp( uwp.xz );\n\t#endif\n\tmvPosition = viewMatrix * uwp; }\n#else\n\tmvPosition = modelViewMatrix * mvPosition;\n#endif');
+  '#ifdef URBS_WARP\n\t{ vec4 uwp = modelMatrix * mvPosition;\n\t#ifndef URBS_RIGID\n\t\tuwp.xz = urbsWarp( uwp.xz );\n\t#endif\n\tmvPosition = viewMatrix * uwp; }\n#else\n\tmvPosition = modelViewMatrix * mvPosition;\n#endif');
 THREE.ShaderChunk.worldpos_vertex=THREE.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;',
-  'worldPosition = modelMatrix * worldPosition;\n\t#ifdef URBS_WARP\n\t#ifdef URBS_RIGID\n\t\tworldPosition.xz = urbsRigid( worldPosition.xz, ( modelMatrix * vec4(0.0,0.0,0.0,1.0) ).xz );\n\t#else\n\t\tworldPosition.xz = urbsWarp( worldPosition.xz );\n\t#endif\n\t#endif');
+  'worldPosition = modelMatrix * worldPosition;\n\t#ifdef URBS_WARP\n\t#ifndef URBS_RIGID\n\t\tworldPosition.xz = urbsWarp( worldPosition.xz );\n\t#endif\n\t#endif');
 { const ck=THREE.Material.prototype.customProgramCacheKey; THREE.Material.prototype.customProgramCacheKey=function(){ return ck.call(this)+WARP.key; }; }
 function refreshWarp(sceneRef){ const key=WARP.on?'|w'+N:'|n'; if(key===WARP.key) return; WARP.key=key; WARP.half=N/2;
   THREE.ShaderChunk.common=_baseCommon+(WARP.on?`
@@ -3061,11 +3061,28 @@ function canPlace(type,x,z,rot){
   if(def.onWater){ const wt=portWater(x,z,fw,fd,rot); if(wt.front<4||wt.back>2) return false; }
   return true;
 }
+// Budynek „sztywny” na krzywej siatce: zamiast wyginać bryłę, dopasowujemy cały budynek do jego zniekształconej działki –
+// przesunięcie do środka działki, obrót zgodny z siatką i skala w dwóch kierunkach, tak żeby narożniki i środki boków
+// mieściły się w działce (nie wchodzi na sąsiadów ani na drogę). Liczone raz na CPU, a nie w shaderze dla każdego wierzchołka.
+const _fitT=new THREE.Matrix4(), _fitR=new THREE.Matrix4(), _fitS=new THREE.Matrix4();
+function fitMatrix(m){ const u=m.userData, ox=m.position.x, oz=m.position.z, key=(WARP.on?1:0)+WARP.key+'|'+ox+'|'+oz+'|'+u.fp;
+  if(u.fitKey===key) return u.fitM; u.fitKey=key; if(!u.fitM) u.fitM=new THREE.Matrix4();
+  if(!WARP.on){ u.fitM.identity(); return u.fitM; }
+  const hx=u.fp[0], hz=u.fp[1], W=(x,z)=>warpXZ(ox+x,oz+z);
+  const ex1=W(hx,0), ex0=W(-hx,0), ez1=W(0,hz), ez0=W(0,-hz), ex=[ex1[0]-ex0[0],ex1[1]-ex0[1]], ez=[ez1[0]-ez0[0],ez1[1]-ez0[1]];
+  const a=0.5*(Math.atan2(ex[1],ex[0])+Math.atan2(-ez[0],ez[1])), c=Math.cos(a), sn=Math.sin(a);
+  let sx=(ex[0]*c+ex[1]*sn)/(2*hx), sz=(-ez[0]*sn+ez[1]*c)/(2*hz); const w0=W(0,0);
+  let f=1; for(const [px,pz] of [[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]]){ const lx=px*hx, lz=pz*hz, A=W(lx,lz), P=[w0[0]+(lx*sx)*c-(lz*sz)*sn, w0[1]+(lx*sx)*sn+(lz*sz)*c];
+    const ox2=P[0]-w0[0], oz2=P[1]-w0[1], L=Math.hypot(ox2,oz2)||1, inward=-((A[0]-P[0])*ox2+(A[1]-P[1])*oz2)/L; if(inward>0) f=Math.min(f,1-inward/L); }
+  f=Math.max(0.8,f-0.01); sx*=f; sz*=f;
+  _fitT.makeTranslation(-ox,0,-oz); _fitS.makeScale(sx,1,sz); _fitR.makeRotationY(-a); u.fitM.makeTranslation(w0[0],0,w0[1]).multiply(_fitR).multiply(_fitS).multiply(_fitT); return u.fitM; }
+function fitXZ(m,x,z){ const M=m.userData.fitM; if(!M||!WARP.on) return [x,z]; const e=M.elements; return [e[0]*x+e[8]*z+e[12], e[2]*x+e[10]*z+e[14]]; }
+function rigidUpdateMatrix(){ THREE.Object3D.prototype.updateMatrix.call(this); this.matrix.premultiply(fitMatrix(this)); }
 function addBuilding(type,x,z,rot,seed,anim=true,lm=null,fl=null){
   const def=DEFS[type]; const [fw,fd]=fpSize(def,rot); const id=nextId++;
   for(let j=z;j<z+fd;j++) for(let i=x;i<x+fw;i++) bld[I(i,j)]=id;
   const rigid=type!=='arcus'&&!isMod(type), m=new THREE.Mesh(getGeom(type,seed,fl),rigid?bRigid:bMat); m.castShadow=m.receiveShadow=true; m.userData.baseMat=m.material; if(rigid) m.customDepthMaterial=rigidDepth;
-  m.position.set(x+fw/2-N/2,hgt[I(x,z)]*LH,z+fd/2-N/2); m.rotation.y=type==='house'?0:rot*Math.PI/2; m.userData.bid=id;
+  m.position.set(x+fw/2-N/2,hgt[I(x,z)]*LH,z+fd/2-N/2); m.rotation.y=type==='house'?0:rot*Math.PI/2; m.userData.bid=id; if(rigid){ m.userData.fp=[fw/2,fd/2]; m.updateMatrix=rigidUpdateMatrix; }
   const constr=anim&&!def.decor&&type!=='house'&&type!=='arcus'&&!isMod(type)&&!todayMode;
   const GARD=['garden','gardenS','topiary','park','peristyle','vineyard','terrace','tier'].includes(type); // ogrody pojawiają się od razu, bez animacji
   if(anim&&!constr&&!GARD){ m.scale.set(0.01,0.01,0.01); growing.push({m,t:0}); }
@@ -3553,6 +3570,7 @@ let homeDoors=[], edgeRoads=[];
 let roadList=[], wideList=[], doorList=[], barracksDoors=[], praetDoors=[], destDoors=[];
 // cele przechodniów: place (targ, forum, ogród) – spacer po placu; reszta budowli – wejście do środka
 const VISIT_T=new Set(['market','forum','forumromanum','garden','gardenS','park','topiary','peristyle']);
+const VISIT_AREA={market:{in:1.05,gate:1},forum:{in:0.9,gate:1},forumromanum:{in:1.0},peristyle:{in:0.75},garden:{in:0.25},gardenS:{in:0.25},park:{in:0.3},topiary:{in:0.3}};
 function rebuildRoadLists(){
   roadList=[]; wideList=[]; doorList=[]; barracksDoors=[]; praetDoors=[]; destDoors=[]; homeDoors=[]; edgeRoads=[]; const seenD=new Set(), HOME_T=new Set(['house','insula','domus','hut','insblock','villa','tabrow','taberna','horreum']);
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const r=road[I(i,j)]; if(!r) continue; const c={i,j}; roadList.push(c); if(line[I(i,j)]===4||terrain[I(i,j)]===2) continue; // z mostu nikt nie schodzi wprost do domu
@@ -3775,12 +3793,17 @@ function avoidStep(dt){ _AV.clear(); const add=(x,z,t,ref)=>{ const k=Math.floor
         const lat=dx*nx+dz*nz, ahead=-(dx*a.hx+dz*a.hz), w=(Rr-d)/Rr; push+=(lat>=0?1:-1)*w*(o.t==='p'?0.5:1.7); if(o.t!=='p'&&ahead>-0.04&&ahead<Rr) block=true; } }
     const tgt=clamp(push,-0.45,0.45); a.av+=(tgt-a.av)*Math.min(1,dt*(push?4:1.2)); if(block) a.yld=0.6; } }
 function visitStep(a,dt){ const b=buildings.get(a.vb); if(!b){ a.mode=null; return false; } if(!a.init||!isFinite(a.rx)||!isFinite(a.y)){ a.rx=wx(a.bx); a.rz=wx(a.bz); a.y=isFinite(a.y)?a.y:0; a.ry=a.ry||0; a.init=true; } const [fw,fd]=fpSize(DEFS[b.type],b.rot);
-  const x0=wx(b.x)-0.5+0.3, x1=wx(b.x+fw-1)+0.5-0.3, z0=wx(b.z)-0.5+0.3, z1=wx(b.z+fd-1)+0.5-0.3;
-  a.vt-=dt; if(a.vt<=0&&!a.vexit){ a.vexit=true; a.vtgt=[wx(a.goal.i),wx(a.goal.j)]; }
+  // odwiedzający chodzą tylko po wolnym placu w środku (nie przez stragany i kolumnady), a wchodzą i wychodzą przez bramę
+  const VA=VISIT_AREA[b.type]||{in:0.3}, inn=VA.in, x0=wx(b.x)-0.5+inn, x1=wx(b.x+fw-1)+0.5-inn, z0=wx(b.z)-0.5+inn, z1=wx(b.z+fd-1)+0.5-inn;
+  const cx=(wx(b.x)+wx(b.x+fw-1))/2, cz=(wx(b.z)+wx(b.z+fd-1))/2, th=b.rot*Math.PI/2, gdx=Math.sin(th), gdz=Math.cos(th), gate=VA.gate?[cx+gdx*(fd*Math.abs(gdz)+fw*Math.abs(gdx))/2*0.92,cz+gdz*(fd*Math.abs(gdz)+fw*Math.abs(gdx))/2*0.92]:null;
+  if(gate&&!a.vin&&!a.vexit&&!a.vgo){ a.vgo=true; a.vtgt=gate; }
+  a.vt-=dt; if(a.vt<=0&&!a.vexit){ a.vexit=true; a.vtgt=gate&&a.vin?gate:[wx(a.goal.i),wx(a.goal.j)]; }
   if(a.pause>0){ a.pause-=dt; return true; }
   if(!a.vtgt){ a.vtgt=[x0+rnd()*(x1-x0),z0+rnd()*(z1-z0)]; }
   const dx=a.vtgt[0]-a.rx, dz=a.vtgt[1]-a.rz, d=Math.hypot(dx,dz), st=a.speed*0.85*dt;
-  if(d<0.04){ if(a.vexit){ a.mode=null; a.vexit=false; a.ax=a.bx=a.goal.i; a.az=a.bz=a.goal.j; a.t=1; a.path=null; if(rnd()<0.55&&pickGoal(a)) return true; a.leaving=true; a.pause=0.4; return true; }
+  if(d<0.04&&gate&&a.vgo&&!a.vin&&!a.vexit){ a.vin=true; a.vtgt=null; return true; }
+  if(d<0.04&&a.vexit&&gate&&a.vin){ a.vin=false; a.vtgt=[wx(a.goal.i),wx(a.goal.j)]; return true; }
+  if(d<0.04){ if(a.vexit){ a.vgo=false; a.vin=false; a.mode=null; a.vexit=false; a.ax=a.bx=a.goal.i; a.az=a.bz=a.goal.j; a.t=1; a.path=null; if(rnd()<0.55&&pickGoal(a)) return true; a.leaving=true; a.pause=0.4; return true; }
     a.vtgt=null; if(rnd()<0.6) a.pause=1+rnd()*4; return true; }
   a.rx+=dx/d*Math.min(st,d); a.rz+=dz/d*Math.min(st,d); let dr=Math.atan2(dx,dz)-a.ry; dr=Math.atan2(Math.sin(dr),Math.cos(dr)); a.ry+=dr*Math.min(1,dt*6);
   a.y+=(0.05-a.y)*Math.min(1,dt*4); a.ph+=dt*a.speed*52/(a.sc||1); return true; }
@@ -3796,7 +3819,7 @@ function stepAgent(a,dt){
       if(a.kind==='ped'){
         if(a.path){ if(a.pi<a.path.length){ const n=a.path[a.pi++]; if(!isRoad(n.i,n.j)||Math.abs(n.i-a.bx)+Math.abs(n.j-a.bz)!==1){ a.path=null; } else { a.ax=a.bx; a.az=a.bz; a.bx=n.i; a.bz=n.j; a.t=0; if(rnd()<0.012) a.pause=1+rnd()*2; } }
           if(a.path&&a.t>=1){ const g=a.goal; a.path=null;
-            if(g.kind==='visit'&&buildings.has(g.b)){ a.mode='visit'; a.vb=g.b; a.vt=10+rnd()*18; a.vtgt=null; a.vexit=false; return true; }
+            if(g.kind==='visit'&&buildings.has(g.b)){ a.mode='visit'; a.vb=g.b; a.vt=10+rnd()*18; a.vtgt=null; a.vexit=false; a.vgo=false; a.vin=false; return true; }
             if(g.kind==='home'&&trails.includes(g.tr)){ a.mode='trail'; a.tr=g.tr; a.tout=false; a.tpts=trailPts(g.tr,false); a.tk=0; if(a.init&&isFinite(a.rx)) a.tpts[0]=[a.rx,a.rz]; else { a.rx=a.tpts[0][0]; a.rz=a.tpts[0][1]; a.y=0.02; a.ry=0; a.init=true; } return true; }
             a.leaving=true; a.pause=0.5; return true; }
           if(a.t<1) return true; }
@@ -5666,7 +5689,7 @@ let fireSmokeAcc=0;
 function fireStep(dt,time){ let k=0; const pts=[];
   if(!todayMode) for(const b of buildings.values()){ const sp=FIRE_SPOTS[b.type]; if(!sp||!b.mesh.visible||b.mesh.scale.y<0.98||b.mesh.material.clippingPlanes) continue;
     const th=b.rot*Math.PI/2, c=Math.cos(th), sn=Math.sin(th), cx=b.mesh.position.x, cz=b.mesh.position.z;
-    for(const [lx,lz] of sp){ const r=rigidXZ(cx+lx*c+lz*sn,cz-lx*sn+lz*c,cx,cz), q=unwarpXZ(r[0],r[1]); pts.push([q[0],b.mesh.position.y+0.05,q[1]]); } }
+    for(const [lx,lz] of sp){ fitMatrix(b.mesh); const r=fitXZ(b.mesh,cx+lx*c+lz*sn,cz-lx*sn+lz*c), q=unwarpXZ(r[0],r[1]); pts.push([q[0],b.mesh.position.y+0.05,q[1]]); } }
   for(const f of extraFires) pts.push([f.x,f.y,f.z]);
   if(ENV.nightF>0.2) for(const u of units) if(u.camp&&u.camp.t>2.5) for(const t of u.camp.torches) pts.push(t);
   for(const [x,y,z] of pts){ if(k>=FIRE_MAX) break; const fl=1+0.22*Math.sin(time*13+k*1.7)+0.14*Math.sin(time*23+k*3.1), sw=0.9+0.1*Math.sin(time*9+k);
