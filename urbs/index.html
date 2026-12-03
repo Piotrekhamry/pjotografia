@@ -61,6 +61,8 @@ body.photo #photoBar{display:flex}
 .left{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .brand{background:var(--panel);border-radius:16px;padding:6px 10px 7px 16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:8px}
 .chipL{border:0;background:#f0e2cc;border-radius:10px;padding:4px 8px;font-weight:800;font-size:13px;cursor:pointer}.chipL.hide{display:none}
+  .mtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px 14px 10px;position:sticky;top:0;z-index:2;background:inherit}
+  .mtab{border:0;border-radius:12px;background:#f3e3c3;padding:7px 2px;font-weight:700;font-size:11.5px;color:#5a4630;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.mtab span{font-size:18px}.mtab.on{background:var(--terra);color:#fff}
   .chopinRow{display:flex;align-items:center;gap:8px;margin:-2px 0 2px 34px;font-size:13px;color:#6b5236}.chopinRow span{flex:1}.chNext{border:0;background:#f3e3c3;border-radius:10px;padding:4px 10px;font-size:14px;cursor:pointer}.chCredit{margin:0 0 6px 34px;font-size:11px;color:#9a8466}
 #unitBar{position:fixed;left:50%;bottom:calc(var(--dockh) + 24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);width:min(640px,calc(100vw - 20px));background:var(--panel);border-radius:18px;box-shadow:var(--shadow);padding:10px 12px;z-index:12;opacity:0;pointer-events:none;transition:all .25s}
 #unitBar.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
@@ -1639,6 +1641,15 @@ function ponsShape(ea,eb,arch,y0=0){ const s=new THREE.Shape(); s.moveTo(-0.5,y0
 function bridgeStatue(b,x,y,z,s,k){ b.box(0.12,0.16,0.12,x,y,z,TRAV); b.box(0.15,0.03,0.15,x,y+0.16,z,'#efe4cc');
   const c=k%3===2?BRONZE:MARBLE; b.cyl(0.035,0.2,x,y+0.19,z,c,7,0.028); b.sph(0.03,x,y+0.43,z,c); b.add(G.box,c,x+0.04*s,y+0.36,z,0,0,-0.9*s,0.02,0.12,0.02);
   if(k%2===0){ b.add(G.box,c,x-0.03*s,y+0.33,z-0.03,0.5,0,0.5*s,0.01,0.12,0.06); b.add(G.box,c,x-0.03*s,y+0.33,z+0.03,-0.5,0,0.5*s,0.01,0.12,0.06); } }
+// zakręt / rozwidlenie mostu: kwadratowy pomost z ramionami do sąsiadów, balustrady po zewnętrznych bokach, filar pod spodem
+function ponsCorner(b,m,top,water){ const y0=water?BED:0, D='#b9ad98';
+  b.box(0.62,top-0.08-y0,0.62,0,y0,0,TRAV); b.box(0.62,0.07,0.62,0,top-0.065,0,D);
+  for(const [bit,dx,dz] of [[1,1,0],[2,-1,0],[4,0,-1],[8,0,1]]){
+    if(m&bit){ const cx=dx*0.405, cz=dz*0.405, w=dx?0.19:0.62, d=dz?0.19:0.62; b.box(w,top-0.08-y0,d,cx,y0,cz,TRAV); b.box(w,0.07,d,cx,top-0.065,cz,D);
+      for(const sd of [-1,1]){ const rx=dx?cx:sd*0.3, rz=dz?cz:sd*0.3; b.box(dx?0.19:0.06,0.14,dz?0.19:0.06,rx,top+0.005,rz,TRAV); b.box(dx?0.19:0.09,0.03,dz?0.19:0.09,rx,top+0.12,rz,'#efe4cc'); } }
+    else { const rx=dx*0.3, rz=dz*0.3; b.box(dx?0.06:0.62,0.14,dz?0.06:0.62,rx,top+0.005,rz,TRAV); b.box(dx?0.09:0.66,0.03,dz?0.09:0.66,rx,top+0.12,rz,'#efe4cc'); } }
+  if(water) for(const sx of [-1,1]) for(const sz of [-1,1]) b.box(0.12,0.06,0.12,sx*0.3,WL-0.03,sz*0.3,'#c9bb9c');
+}
 function ponsX(b,ea,eb,water,statue){
   const top=(ea+eb)/2, L=Math.hypot(1,eb-ea), ang=Math.atan2(eb-ea,1);
   const arch=water&&Math.min(ea,eb)>0.8?{hw:0.36,sp:Math.min(ea,eb)-0.56}:null;
@@ -1670,7 +1681,9 @@ function computeBridges(){
   for(let id=0;id<NN;id++){ if(line[id]!==4) continue; const i=id%N, j=(id/N)|0;
     const hx=lineAt(i+1,j)===4||lineAt(i-1,j)===4; brAx[id]=hx?0:1;
     const [ai,aj,bi,bj]=hx?[i-1,j,i+1,j]:[i,j-1,i,j+1];
-    brA[id]=lineAt(ai,aj)===4?(abs[id]+abs[I(ai,aj)])/2-base(id):0; brB[id]=lineAt(bi,bj)===4?(abs[id]+abs[I(bi,bj)])/2-base(id):0;
+    const isC=(a,b2)=>(lineAt(a+1,b2)===4||lineAt(a-1,b2)===4)&&(lineAt(a,b2+1)===4||lineAt(a,b2-1)===4);
+    if(isC(i,j)){ brA[id]=brB[id]=abs[id]-base(id); }
+    else { brA[id]=lineAt(ai,aj)===4?(isC(ai,aj)?abs[I(ai,aj)]:(abs[id]+abs[I(ai,aj)])/2)-base(id):0; brB[id]=lineAt(bi,bj)===4?(isC(bi,bj)?abs[I(bi,bj)]:(abs[id]+abs[I(bi,bj)])/2)-base(id):0; }
     if(oldA[id]!==brA[id]||oldB[id]!==brB[id]) dirtyLines.add(id); }
 }
 function bridgeY(id,fx,fz){ const u=(brAx[id]?fz:fx)+0.5; return brA[id]+(brB[id]-brA[id])*clamp(u,0,1); }
@@ -2162,6 +2175,7 @@ function lineGeom(key){
   else if(wp[0]==='gate'){ const side=wp[2]||null; if(wp[1]==='x') gateX(b,side); else rotZ(()=>gateX(b,side)); }
   else if(wp[0]==='wgate'){ if(wp[1]==='x') waterGateX(b); else rotZ(waterGateX); }
   else if(wp[0]==='moat') moatG(b,+wp[1]);
+  else if(wp[0]==='ponsc'){ ponsCorner(b,+wp[1],parseInt(wp[2])/24,wp[2].includes('w')); }
   else if(wp[0]==='pons'){ const qa=+wp[2], qb=parseInt(wp[3]), w=wp[3].includes('w'), st=wp[3].includes('s'); const fn=()=>ponsX(b,qa/24,qb/24,w,st); if(wp[1]==='x') fn(); else b.at(0,0,0,-Math.PI/2,fn); }
   else if(wp[0]==='aqe'){ const m=key.match(/^aqe-([EWNS])(?:\+(\d+))?$/); const th={W:0,E:Math.PI,N:-Math.PI/2,S:Math.PI/2}[m[1]]; b.at(0,0,0,th,()=>aqEnd(b,+(m[2]||0))); }
   else if(key==='aq-x') aqX(b); else if(key==='aq-z') rotZ(aqX);
@@ -2298,7 +2312,7 @@ function hY(x,z){ if(!hillMax&&!bridgeCnt) return 0; const i=Math.floor(x+N/2), 
   if(bridgeCnt&&line[id]===4&&brA.length===N*N) return y+bridgeY(id,x-wx(i),z-wx(j));
   if(hillMax&&isSmooth(id)) return softLocal(i,j,x-wx(i),z-wx(j));
   if(road[id]){ const fx=x-wx(i), fz=z-wx(j); for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(!inb(ni,nj)) continue; const nid=nj*N+ni;
-    if(road[nid]&&hgt[nid]===h+1){ const d=di?fx*di:fz*dj; if(d>0){ const st=Math.min(4,d/0.125), f=st-Math.floor(st); y=Math.max(y,h*LH+LH*Math.min(1,(Math.floor(st)+(f>0.55?(f-0.55)/0.45:0))/4)); } } } }
+    if(road[nid]&&line[nid]!==4&&hgt[nid]===h+1){ const d=di?fx*di:fz*dj; if(d>0){ const st=Math.min(4,d/0.125), f=st-Math.floor(st); y=Math.max(y,h*LH+LH*Math.min(1,(Math.floor(st)+(f>0.55?(f-0.55)/0.45:0))/4)); } } } }
   return y; }
 const buildings=new Map(); let nextId=1;
 const lineMeshes=new Map();
@@ -2435,6 +2449,10 @@ function arcBand(sx,sz,r0,r1){ const s2=new THREE.Shape(), a0=Math.atan2(sz,sx)-
 function filletGeo(sx,sz,A){ const s2=new THREE.Shape(); // narożnik A×A przy rogu kratki (0,0) bez ćwiartki koła o promieniu A
   const P=(u,v)=>[u*sx,v*sz]; s2.moveTo(...P(-A,-A)); s2.lineTo(...P(0,-A)); const a0=Math.atan2(-sz,0), a1=Math.atan2(0,-sx); s2.absarc(0,0,A,a0,a1,sx*sz>0); s2.lineTo(...P(-A,-A)); return flatShapeGeo(s2); }
 const SR={rc1:0.22,rc2:0.36,A:0.18,cw:0.05,cw2:0.06};
+// czy w sąsiedniej kratce stoi budynek, do którego wchodzi się z ulicy (wtedy w krawężniku jest przerwa)
+const FACE_DIR=[[0,1],[1,0],[0,-1],[-1,0]]; // 0:+z 1:+x 2:-z 3:-x
+function doorAt(i,j,di,dj){ if(!inb(i,j)) return false; const id=I(i,j); if(!bld[id]||road[id]) return false; const b=buildings.get(bld[id]); if(!b) return false; const d=DEFS[b.type]; if(!d||d.decor||b.type==='arcus') return false;
+  const f=b.type==='house'?FACE_DIR[FRONT_FACE[b.rot]??0]:FACE_DIR[b.rot|0]; return f[0]===-di&&f[1]===-dj; }
 function softRoadMeshes(cap){ const mk=(key,geo,mat,c)=>{ if(T[key]){ scene.remove(T[key]); T[key].dispose(); } const m=new THREE.InstancedMesh(geo,mat,c); m.count=0; m.frustumCulled=false; m.receiveShadow=true; m.castShadow=mat===T.curb.material; scene.add(m); T[key]=m; };
   QD.forEach(([sx,sz],q)=>{ const qd=quarterDisk(sx,sz); mk('q1_'+q,qd,T.road1.material,cap); mk('q2_'+q,qd,T.road2.material,cap);
     mk('f1_'+q,filletGeo(sx,sz,SR.A),T.road1.material,cap); mk('ac_'+q,arcBand(sx,sz,SR.rc1,SR.rc1+SR.cw),T.curb.material,cap);
@@ -2839,11 +2857,11 @@ function rebuildTerrain(){
   const tri=(a,b,c,col)=>{ const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2], vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2]; if(uz*vx-ux*vz<0){ const t=b; b=c; c=t; } sv(...a,col); sv(...b,col); sv(...c,col); };
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){
     const id=I(i,j), t=terrain[id], r=road[id], x=wx(i), z=wx(j), occ=bld[id]||line[id]||r; const h=hgt[id]; hb=h*LH;
-    const shore=shoreC[id], sm=hillMax&&isSmooth(id)&&!shore;
+    const shore=shoreC[id], sm=hillMax&&isSmooth(id)&&!shore; let softDrawn=false;
     if(sm){ // łagodny płat zbocza (+ ścianka tam, gdzie obok płaski taras leży niżej)
       const L=(di,dj)=>lvAt(i+di,j+dj), mid=(di,dj)=>(h+L(di,dj))/2, cor=(sx,sz)=>(h+L(sx,0)+L(0,sz)+L(sx,sz))/4;
       let any=h>0; for(const [di,dj] of DIRS) if(L(di,dj)>0) any=true; if(!any) for(const sx of [-1,1]) for(const sz of [-1,1]) if(L(sx,sz)>0) any=true;
-      if(any){ sCol.set(t===1?'#e3cf9f':t===5?BIO().sand:GRASSY[(i*7+j*3)%3]); const C=[x,hb+0.002,z];
+      if(any){ softDrawn=true; sCol.set(t===1?'#e3cf9f':t===5?BIO().sand:t===3?'#7fae52':GRASSY[(i*7+j*3)%3]); const C=[x,hb+0.002,z];
         for(const sx of [-1,1]) for(const sz of [-1,1]){ const X=[x+sx*0.5,mid(sx,0)*LH+0.002,z], Z=[x,mid(0,sz)*LH+0.002,z+sz*0.5], K=[x+sx*0.5,cor(sx,sz)*LH+0.002,z+sz*0.5];
           const steep=Math.abs(K[1]-C[1])>0.2; _sc.copy(sCol); if(steep&&t!==1&&t!==5&&hash2(i*2+sx,j*2+sz,93)<0.15) _sc.set(ROCKY[(i+j)%3]); tri(C,X,K,_sc); tri(C,K,Z,_sc); }
         for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj, nIn=inb(ni,nj); if(nIn&&isSmooth(I(ni,nj))) continue; const yb=(nIn?hgt[I(ni,nj)]:0)*LH;
@@ -2857,14 +2875,14 @@ function rebuildTerrain(){
     let lo=h; if(h&&!sm&&!tierB&&!shore){ for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; lo=Math.min(lo,inb(ni,nj)?hgt[I(ni,nj)]:0); }
       for(let L=lo;L<h-0;L++){ if(nc>=cliffM.instanceMatrix.count) break; cliffCell[nc]=id; setInst(cliffM,nc,x,L*LH,z,1,L===h-1?LH-0.07:LH,1); _C.set((hash2(i,j,91+L)<0.3?ROCKY:GRASSY)[(L+i+j)%3]); cliffM.setColorAt(nc,_C); nc++; }
       capCell[ncap]=id; setInst(capM,ncap++,x,hb+0.001,z,1,lo<h?0.075:0.02,1); }
-    if(r) for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(!inb(ni,nj)) continue; const nid=I(ni,nj); if(road[nid]&&hgt[nid]===h+1) setInst(stairM,nst++,x,hb,z,1,1,1,Math.atan2(di,dj)); }
-    if(t===1&&!(sm&&h)) tile('plot',x,z,0,0.02);
+    if(r&&line[id]!==4) for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(!inb(ni,nj)) continue; const nid=I(ni,nj); if(road[nid]&&line[nid]!==4&&hgt[nid]===h+1) setInst(stairM,nst++,x,hb,z,1,1,1,Math.atan2(di,dj)); }
+    if(t===1&&!softDrawn) tile('plot',x,z,0,0.02);
     else if(t===2){ const f=fd[id]; let ry=0, flow=false;
       if(f>=0){ let dx=0, dz=0; for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(isW(ni,nj)&&fd[I(ni,nj)]===f+1){ dx+=di; dz+=dj; } } if(!dx&&!dz) for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(isW(ni,nj)&&fd[I(ni,nj)]===f-1){ dx-=di; dz-=dj; } } if(dx||dz){ if(Math.abs(dx)>=Math.abs(dz)) dz=0; else dx=0; ry=Math.atan2(-Math.sign(dz),Math.sign(dx)); flow=true; } }
       if(flow) si(T.water,n.water++,x,WL-0.006,z,1,0.012,1,ry); else tile('still',x,z,WL-0.012,0.012);
     }
-    else if(t===3&&!(sm&&h)&&!shore) tile('forest',x,z,0,0.008);
-    else if(t===5&&!(sm&&h)&&!shore) tile('sand',x,z,0,0.012);
+    else if(t===3&&!softDrawn&&!shore) tile('forest',x,z,0,0.008);
+    else if(t===5&&!softDrawn&&!shore) tile('sand',x,z,0,0.012);
     else if(t===4){ tile('field',x,z,0,0.022); if(!occ) for(let k=0;k<4;k++) si(T.rows,n.rows++,x,0.03,z-0.36+k*0.24,0.86,0.025,0.07); }
     if(r&&drawInfo(i,j)){ /* most zwodzony rysowany osobno */ }
     else if(r&&line[id]!==4){
@@ -2899,16 +2917,19 @@ function rebuildTerrain(){
           else { const k1='f1_'+q, k2='af_'+q; si(T[k1],n[k1]++,x+sx*0.5,h/2,z+sz*0.5,1,h,1); si(T[k2],n[k2]++,x+sx*0.5,cy+ch/2,z+sz*0.5,1,ch,1); } }
         const cpos=W/2+cw/2;
         for(const [di,dj] of DIRS){ if(nb(di,dj)) continue; // otwarty bok: krawężnik do ramion albo do początku łuku
-          const px=-dj, pz=di, s1=nb(px,pz)?W/2+A:W/2-rc, s0=nb(-px,-pz)?-(W/2+A):-(W/2-rc), L=s1-s0, off=(s0+s1)/2;
-          if(di) si(T.curb,n.curb++,x+di*cpos,cy+ch/2,z+pz*off,cw,ch,L); else si(T.curb,n.curb++,x+px*off,cy+ch/2,z+dj*cpos,L,ch,cw); }
+          const px=-dj, pz=di, s1=nb(px,pz)?W/2+A:W/2-rc, s0=nb(-px,-pz)?-(W/2+A):-(W/2-rc);
+          const door=doorAt(i+di,j+dj,di,dj), G2=0.15, segs=door?[[s0,-G2],[G2,s1]]:[[s0,s1]];
+          for(const [a0,a1] of segs){ if(a1-a0<0.02) continue; const L=a1-a0, off=(a0+a1)/2; if(di) si(T.curb,n.curb++,x+di*cpos,cy+ch/2,z+pz*off,cw,ch,L); else si(T.curb,n.curb++,x+px*off,cy+ch/2,z+dj*cpos,L,ch,cw); }
+          if(door) si(T.road1,n.road1++,x+di*(W/2+A/2),h/2,z+dj*(W/2+A/2),A,h,G2*2,di?0:Math.PI/2); }  // wejście: przerwa w krawężniku i kawałek bruku do drzwi
       } else if(r===2&&!br){ // szeroka via: zaokrąglone zewnętrzne narożniki na zakrętach i końcach
         const rc=SR.rc2, nb=(di,dj)=>inb(i+di,j+dj)&&road[I(i+di,j+dj)]>0;
         for(const [sx,sz] of QD){ const q=qIdx(sx,sz), convex=!nb(sx,0)&&!nb(0,sz);
           if(!convex) si(T.road2,n.road2++,x+sx*0.25,h/2,z+sz*0.25,0.5,h,0.5);
           else { si(T.road2,n.road2++,x+sx*0.25,h/2,z+sz*(0.5-rc)/2,0.5,h,0.5-rc); si(T.road2,n.road2++,x+sx*(0.5-rc)/2,h/2,z+sz*(0.5-rc/2),0.5-rc,h,rc);
             const k1='q2_'+q; si(T[k1],n[k1]++,x+sx*(0.5-rc),h/2,z+sz*(0.5-rc),rc,h,rc); const k2='aw_'+q; si(T[k2],n[k2]++,x+sx*(0.5-rc),cy+ch/2,z+sz*(0.5-rc),1,ch,1); } }
-        for(const [di,dj] of DIRS){ if(nb(di,dj)) continue; const px=-dj, pz=di, s1=nb(px,pz)?0.5:0.5-rc, s0=nb(-px,-pz)?-0.5:-(0.5-rc), L=s1-s0, off=(s0+s1)/2;
-          if(di) si(T.curb,n.curb++,x+di*0.47,cy+ch/2,z+pz*off,0.06,ch,L); else si(T.curb,n.curb++,x+px*off,cy+ch/2,z+dj*0.47,L,ch,0.06); }
+        for(const [di,dj] of DIRS){ if(nb(di,dj)) continue; const px=-dj, pz=di, s1=nb(px,pz)?0.5:0.5-rc, s0=nb(-px,-pz)?-0.5:-(0.5-rc);
+          const segs=doorAt(i+di,j+dj,di,dj)?[[s0,-0.17],[0.17,s1]]:[[s0,s1]];
+          for(const [a0,a1] of segs){ if(a1-a0<0.02) continue; const L=a1-a0, off=(a0+a1)/2; if(di) si(T.curb,n.curb++,x+di*0.47,cy+ch/2,z+pz*off,0.06,ch,L); else si(T.curb,n.curb++,x+px*off,cy+ch/2,z+dj*0.47,L,ch,0.06); } }
       } else {
       tile(br?'bridge':(r===1?'road1':'road2'),x,z,y0,h);
       for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(inb(ni,nj)&&road[I(ni,nj)]) continue;
@@ -2975,6 +2996,8 @@ function wallSide(i,j,ax){
 function isWet(i,j){ return !inb(i,j)||terrain[I(i,j)]===2||line[I(i,j)]===3; }
 function lineKey(i,j){
   const k=lineAt(i,j); if(!k) return null;
+  if(k===4&&(lineAt(i+1,j)===4||lineAt(i-1,j)===4)&&(lineAt(i,j+1)===4||lineAt(i,j-1)===4)){ const id4=I(i,j), q=brH.length===N*N?Math.round(brH[id4]*24):28; // zakręt albo rozwidlenie mostu
+    return 'ponsc-'+((lineAt(i+1,j)===4?1:0)+(lineAt(i-1,j)===4?2:0)+(lineAt(i,j-1)===4?4:0)+(lineAt(i,j+1)===4?8:0))+'-'+q+(terrain[id4]===2?'w':'l'); }
   if(k===4){ const hx=lineAt(i+1,j)===4||lineAt(i-1,j)===4; const id4=I(i,j), w=terrain[id4]===2; const qa=brA.length===N*N?Math.round(brA[id4]*24):0, qb=brA.length===N*N?Math.round(brB[id4]*24):0;
     return 'pons-'+(hx?'x':'z')+'-'+qa+'-'+qb+(w?'w':'l')+(w&&(i+j)%2===0?'s':''); }
   if(k===3) return 'moat-'+((isWet(i+1,j)?1:0)+(isWet(i-1,j)?2:0)+(isWet(i,j-1)?4:0)+(isWet(i,j+1)?8:0));
@@ -3127,7 +3150,7 @@ function setHeight(i,j,v){ if(!canRaise(i,j)) return false; const id=I(i,j); v=c
   dirtyTerrain=true; dirtyRoads=true; dirtySave=true; aoDirty=true; beautyDirty=true; return true; }
 function setLine(i,j,v){ const id=I(i,j); if(line[id]===v) return false; const was=line[id]; line[id]=v; arcusDirty=true;
   if(v===4||was===4){ brDirty=true; dirtyWater=true; if(v===4&&!road[id]){ road[id]=2; dirtyRoads=true; waterNetDirty=true; } } if(v===2||was===2) aqLvlDirty=true;
-  if(v===3){ terrain[id]=2; dirtyWater=true; } else if(was===3&&v===0&&terrain[id]===2) terrain[id]=0;
+  if(v===3){ terrain[id]=2; dirtyWater=true; if(hgt[id]>0){ hgt[id]=0; sharp[id]=1; } } // fosa na wzgórzu: wykopany rów do poziomu wody else if(was===3&&v===0&&terrain[id]===2) terrain[id]=0;
   for(const [di,dj] of DIRS) if(lineAt(i+di,j+dj)===3) dirtyLines.add(I(i+di,j+dj)); waterNetDirty=true; dirtyWalls=true; wallInDirty=true; markHouses(i,j); markLine(i,j); dirtyTerrain=true; dirtySave=true; return true; }
 function setTerrain(i,j,v){ const id=I(i,j); if(terrain[id]===v) return false; if(juice&&!bld[id]&&!(v===2&&hgt[id])) softPop(i,j,['grass','plot','still','forest','field','sand'][v]||'grass',v===2?WL-0.04:-0.02,0.05); try{ trailsDirty=true; }catch(_){} if(line[id]===4) brDirty=true; if(v===2&&(bld[id]||hgt[id])) return false; if(line[id]===3&&v!==2) return false; terrain[id]=v;
   for(const [di,dj] of DIRS) if(lineAt(i+di,j+dj)===3) dirtyLines.add(I(i+di,j+dj)); dirtyWater=true; dirtyTerrain=true; dirtySave=true; return true; }
@@ -4090,9 +4113,9 @@ function updatePreview(c){
     showTiles(cells,(i,j)=>pathValid(i,j)?(tool.kind==='road'?'#ffffff':'#ffe08a'):'#ff6a5a'); return;
   }
   if(tool.kind==='brush'){ showTiles([[c.i,c.j]],(i,j)=>{ if(!inb(i,j)) return '#ff6a5a'; const b=bld[I(i,j)]?buildings.get(bld[I(i,j)]):null; if(b&&STACK[b.type]&&brushStacks(b)) return floorsOf(b)<STACK[b.type].max?'#ffd36a':'#ff6a5a'; return canPlace(tool.type,i,j,0)?'#7fd36a':'#ff6a5a'; }); return; }
-  if(tool.kind==='terrain'){ const col=['#a9d17b','#ecdcb4',WATERC,'#4e7d40','#e8c867','#e3c891'][tool.val]; showTiles(brushCells(c),()=>col); return; }
+  if(tool.kind==='terrain'){ const col=['#a9d17b','#ecdcb4',WATERC,'#4e7d40','#e8c867','#e3c891'][tool.val]; showTiles(brushCells(c),(i,j)=>tool.val===2&&inb(i,j)&&hgt[I(i,j)]>0?'#ff6a5a':col); return; }
   if(tool.kind==='bulldoze'){ showTiles(brushCells(c),()=>'#ff6a5a'); return; }
-  if(tool.kind==='height'){ showTiles(brushCells(c),(i,j)=>canRaise(i,j)?(tool.val>0?'#ffe08a':'#9fd0ff'):'#ff6a5a'); return; }
+  if(tool.kind==='height'){ showTiles(brushCells(c),(i,j)=>canRaise(i,j)?(tool.val>0?'#ffe08a':tool.val<0?'#9fd0ff':'#c9f0a8'):'#ff6a5a'); return; }
 }
 
 /* =========================================================
@@ -4134,7 +4157,8 @@ let lastTick=0;
 let juice=false;
 function paintAt(c){ juice=true; try{ if(stroke&&!stroke.ringed&&(tool.kind==='terrain'||tool.kind==='height')&&inb(c.i,c.j)){ stroke.ringed=true; softRing(wx(c.i),wx(c.j),'dust',0.6+brushSize*0.55); } paintAt0(c); } finally{ juice=false; } }
 function paintAt0(c){
-  if(tool.kind==='terrain'){ for(const [i,j] of brushCells(c)) if(inb(i,j)&&setTerrain(i,j,tool.val)) stroke.changed=true; if(stroke.changed) tick(); }
+  if(tool.kind==='terrain'){ let up=false; for(const [i,j] of brushCells(c)){ if(!inb(i,j)) continue; if(tool.val===2&&hgt[I(i,j)]>0){ up=true; continue; } if(setTerrain(i,j,tool.val)) stroke.changed=true; } if(stroke.changed) tick();
+    if(up&&!stroke.upWarn){ stroke.upWarn=true; toast('💧 Woda płynie tylko w dolinach – na wzgórzu jej nie wlejesz. Obniż najpierw teren albo podnieś brzegi wokół rzeki'); } }
   else if(tool.kind==='height'){ let ch=false; for(const [i,j] of brushCells(c)){ if(!inb(i,j)) continue; const id=I(i,j); if(stroke.visited.has(id)) continue; stroke.visited.add(id);
       if(stroke.lvl===undefined) stroke.lvl=clamp(hgt[id]+tool.val,0,HMAX); const sh=tool.sharp?1:(tool.val>0?0:sharp[id]); if(sharp[id]!==sh){ sharp[id]=sh; ch=true; dirtyTerrain=true; dirtySave=true; } if(setHeight(i,j,stroke.lvl)){ ch=true; smoothAround(i,j); } } if(ch){ stroke.changed=true; tick(); } }
   else if(tool.kind==='bulldoze'){ for(const [i,j] of brushCells(c)){ if(!inb(i,j)) continue; const id=I(i,j); if(stroke.visited.has(id)) continue; stroke.visited.add(id); if(bulldoze(i,j)){ stroke.changed=true; sfx('thud'); } } }
@@ -4410,7 +4434,7 @@ timeInput.addEventListener('input',applyTime);
    ========================================================= */
 const CATS=[{id:'teren',ic:'🌿',n:'Teren',l:'🌿 Teren'},{id:'drogi',ic:'🛣️',n:'Drogi i port',l:'🛣️ Drogi i port'},{id:'domy',ic:'🏠',n:'Domy',l:'🏠 Domy'},{id:'ogr',ic:'🌸',n:'Ogrody',l:'🌸 Ogrody'},{id:'publ',ic:'🏛️',n:'Forum i władza',l:'🏛️ Forum i świątynie'},{id:'rozr',ic:'🏟️',n:'Rozrywka',l:'🏟️ Rozrywka'},{id:'woj',ic:'🛡️',n:'Wojsko i mury',l:'🛡️ Wojsko i mury'},{id:'ozd',ic:'🌲',n:'Ozdoby',l:'🌲 Ozdoby'}];
 // podkategorie (jak w SimCity): kategoria → [id, nazwa, lista narzędzi]
-const SUBS={teren:[['paint','🎨 Pokrycie',['t-grass','t-plot','t-water','t-forest','t-field','t-sand']],['hgt','⛰️ Ukształtowanie',['t-up','t-cliff','t-down']]],
+const SUBS={teren:[['paint','🎨 Pokrycie',['t-grass','t-plot','t-water','t-forest','t-field','t-sand']],['hgt','⛰️ Ukształtowanie',['t-up','t-cliff','t-down','t-flat']]],
   drogi:[['road','🛤️ Ulice',['r-narrow','r-wide','r-narrowd','r-wided']],['water','🌉 Mosty i akwedukty',['l-pons','l-aq']],['port','⚓ Port i handel',['b-port','b-pharos','b-horreum']]],
   domy:[['plebs','🏘️ Domy ludu',['b-house','b-insula','b-taberna','b-hut']],['mod','🧱 Modułowe',['b-insblock','b-tabrow','b-villa','b-arcus']],['rich','🏡 Domy zamożnych',['b-domus']]],
   ogr:[['small','🌷 Ogródki',['b-gardenS','b-garden','b-topiary']],['big','🌳 Parki i tarasy',['b-vineyard','b-peristyle','b-terrace','b-park','b-tier']]],
@@ -4430,6 +4454,7 @@ const TOOLS=[
   {id:'t-up',cat:'teren',kind:'height',val:1,name:'Pagórek',hint:'Przeciągnij, aby usypać łagodny pagórek o poziom wyżej – zbocza same się wygładzą. Drogi między poziomami dostają schody'},
   {id:'t-cliff',cat:'teren',kind:'height',val:1,sharp:1,name:'Skarpa',hint:'Przeciągnij, aby podnieść teren ostrą skarpą – płaski taras z kamiennym zboczem'},
   {id:'t-down',cat:'teren',kind:'height',val:-1,name:'Obniż',hint:'Przeciągnij, aby obniżyć teren o poziom'},
+  {id:'t-flat',cat:'teren',kind:'height',val:0,name:'Wyrównaj',hint:'Kliknij teren na wysokości, jakiej chcesz, i przeciągnij – wszystko pod pędzlem stanie się równe (podniesie się albo obniży)'},
   {id:'r-narrow',cat:'drogi',kind:'road',val:1,name:'Ulica',hint:'Przeciągnij od punktu do punktu — ulica biegnie prosto, z jednym zakrętem pod kątem prostym'},
   {id:'l-pons',cat:'drogi',kind:'line',val:4,name:'Wielki most',hint:'Przeciągnij przez rzekę od brzegu do brzegu – wysokie łuki, pod którymi przepłyną statki, i posągi na balustradach'},
   {id:'r-wide',cat:'drogi',kind:'road',val:2,name:'Via (szeroka)',hint:'Szeroka droga — jeżdżą nią wozy, piesi idą poboczem'},
@@ -4812,6 +4837,7 @@ function expandMap(newN){
 /* ---- menu (panel w stylu ustawień) ---- */
 let menuPage='main', confirmDel=null, openMore=null;
 function openMenu(page){ menuPage=typeof page==='string'?page:'main'; confirmDel=null; openMore=null; renderMenu(); modal.classList.remove('hidden'); card.scrollTop=0; }
+let menuTab='city';
 function renderMenu(){
   card.classList.add('sheet');
   const sw=(id,on)=>`<input type="checkbox" class="sw" id="${id}" ${on?'checked':''}>`;
@@ -4847,39 +4873,53 @@ function renderMenu(){
   } else {
     const slots=getSlots().filter(s=>!curSlot||s.id!==curSlot.id).sort((a,b)=>b.date-a.date);
     const sizes=[20,28,36,44,52].filter(x=>x<=N-6);
+    const TABS=[['city','🏛️','Miasto'],['set','⚙️','Ustawienia'],['ev','🎺','Wydarzenia'],['info','📜','Wiedza i pomoc']];
     card.innerHTML=`<div class="sh"><h2>Menu</h2><button class="xbtn" id="mClose" aria-label="Zamknij">✕</button></div>
+    <div class="mtabs">${TABS.map(([k,ic,t])=>`<button class="mtab${menuTab===k?' on':''}" data-tab="${k}"><span>${ic}</span>${t}</button>`).join('')}</div>
     <div class="sec">
+    ${menuTab==='city'?`
     <div class="st">Twoje miasto</div>
     <div class="cur"><input class="nm" id="mName" value="${(curSlot?curSlot.name:'Miasto').replace(/"/g,'&quot;')}" maxlength="40" aria-label="Nazwa miasta">
       <div class="meta">${statsEl.textContent}</div>
       <div class="btns"><button class="btn" id="mSave">💾 Zapisz</button><button class="btn main" id="mNewGame">＋ Nowa gra</button></div>
       ${N<128?`<div class="btns"><select id="mGrow" style="flex:1">${[48,64,96,128].filter(x=>x>N).map(x=>`<option value="${x}">${x}×${x}</option>`).join('')}</select><button class="btn" id="mGrowBtn">🗺️ Powiększ mapę</button></div>`:''}</div>
     ${slots.length?`<div class="st">Zapisane miasta</div><div class="list">${slots.map(s=>`<div class="ri slot" data-id="${s.id}"><span class="ic">🏛️</span><span class="tx">${s.name.replace(/</g,'&lt;')}<span class="sub2">${s.n} ${plBud(s.n)} · ${s.size}×${s.size} · ${fmtDate(s.date)}</span></span><button class="del${confirmDel===s.id?' sure':''}" data-del="${s.id}">${confirmDel===s.id?'Usuń?':'🗑'}</button></div>`).join('')}</div>`:''}
+    <div class="st">Budowanie</div>
+    <div class="list">${swrow('sPlots','📐','Buduj tylko na działkach',onlyPlots)}${swrow('sGrow','🏘️','Miasto rośnie samo (domy awansują)',growOn)}
+      <div class="ri static"><span class="ic">🛡️</span><span class="tx">Wytycz castrum na tej mapie</span><select id="mCs">${sizes.map(x=>`<option value="${x}" ${x===28?'selected':''}>${x}×${x}</option>`).join('')}</select><button class="btn sm" id="mCastrum">Wytycz</button></div></div>
+    <div class="st">Przenoszenie</div>
+    <div class="list">${row('mCode','📋','Przenieś miasto kodem','na inny telefon lub komputer',`<span class="chev">${openMore==='code'?'⌄':'›'}</span>`)}
+      ${openMore==='code'?`<div class="ri static col"><textarea id="mCodeTxt" placeholder="Tu pojawi się kod albo wklej tu kod miasta"></textarea><div class="btns"><button class="btn" id="mCopy">Kopiuj kod</button><button class="btn" id="mLoad">Wczytaj kod</button></div></div>`:''}
+</div>`:''}
+    ${menuTab==='set'?`
+    <div class="st">Grafika</div>
+    <div class="list"><label class="ri"><span class="ic">⚙️</span><span class="tx">Jakość grafiki${GFX_PREF==='auto'?` <small style="opacity:.6">(teraz: ${['niska','średnia','wysoka'][gfxLevel]})</small>`:''}</span><select id="sGfx" style="border:0;border-radius:10px;background:#f3e3c3;padding:6px 8px;font-weight:700;color:#5a4630">${[['auto','Auto'],['2','Wysoka'],['1','Średnia'],['0','Niska']].map(([v,t])=>`<option value="${v}"${GFX_PREF===v?' selected':''}>${t}</option>`).join('')}</select></label>${swrow('sVivid','🎨','Żywe kolory (jak w Tiny Glade)',VIVID)}${swrow('sWarp','〰️','Nieregularna siatka (jak w Townscaperze)',WARP.on)}${swrow('sGrass','🌾','Trawa i kwiaty na łąkach',grassOn)}</div>
     <div class="st">Widok</div>
-    <div class="list">
-      <div class="ri static"><span class="ic">🌅</span><input type="range" id="mTime" min="0" max="1" step="0.001" value="${timeInput.value}" aria-label="Pora dnia"><span class="ic">🌇</span></div>
-      ${swrow('sNight','🌙','Noc',ENV.night)}${swrow('sCycle','⏱️','Upływ czasu (dzień i noc)',ENV.cycle)}
+    <div class="list"><div class="ri static"><span class="ic">🌅</span><input type="range" id="mTime" min="0" max="1" step="0.001" value="${timeInput.value}" aria-label="Pora dnia"><span class="ic">🌇</span></div>
+${swrow('sNight','🌙','Noc',ENV.night)}${swrow('sCycle','⏱️','Upływ czasu (dzień i noc)',ENV.cycle)}
       <div class="ri static"><span class="ic">🌦️</span><span class="tx">Pogoda</span><div class="seg mini" id="sWeather">${[['clear','☀️'],['fog','🌫️'],['rain','🌧️']].map(([v,l])=>`<button data-w="${v}" class="${ENV.weather===v?'on':''}">${l}</button>`).join('')}</div></div>
-      ${row('mPhoto','📷','Tryb fotograficzny','efekt makiety i zapis zdjęcia')}
-      ${swrow('sLabels','🏷️','Podpisy budowli',labelsOn)}${swrow('sPeople','🚶','Ludzie na ulicach',peopleOn)}${swrow('sGrass','🌾','Trawa i kwiaty na łąkach',grassOn)}${swrow('sGrid','▦','Siatka',gridOn)}${swrow('sGrow','🏘️','Miasto rośnie samo (domy awansują)',growOn)}${swrow('sWarp','〰️','Nieregularna siatka (jak w Townscaperze)',WARP.on)}${swrow('sVivid','🎨','Żywe kolory (jak w Tiny Glade)',VIVID)}<label class="ri"><span class="ic">⚙️</span><span class="tx">Jakość grafiki${GFX_PREF==='auto'?` <small style="opacity:.6">(teraz: ${['niska','średnia','wysoka'][gfxLevel]})</small>`:''}</span><select id="sGfx" style="border:0;border-radius:10px;background:#f3e3c3;padding:6px 8px;font-weight:700;color:#5a4630">${[['auto','Auto'],['2','Wysoka'],['1','Średnia'],['0','Niska']].map(([v,t])=>`<option value="${v}"${GFX_PREF===v?' selected':''}>${t}</option>`).join('')}</select></label>${swrow('sSound','🔊','Dźwięki',!muted)}${swrow('sAmb','🐦','Odgłosy miasta i przyrody',AUD.amb)}${swrow('sMusic','🎹','Muzyka – nokturny Chopina',AUD.music)}<div class="chopinRow"><span id="chNow">${chopinTitle()}</span><button class="chNext" id="chNext" title="Następny utwór">⏭</button></div><div class="chCredit">Wykonanie: Patrizia Prati, nagrania z Wikimedia Commons (CC BY-SA)</div>
-    </div>
+${swrow('sGrid','▦','Siatka',gridOn)}${swrow('sLabels','🏷️','Podpisy budowli',labelsOn)}${swrow('sPeople','🚶','Ludzie na ulicach',peopleOn)}${swrow('sInfo','ℹ️','Historia przy wyborze budynku',infoAuto)}</div>
+    <div class="st">Dźwięk</div>
+    <div class="list">${swrow('sSound','🔊','Dźwięki',!muted)}${swrow('sAmb','🐦','Odgłosy miasta i przyrody',AUD.amb)}${swrow('sMusic','🎹','Muzyka – nokturny Chopina',AUD.music)}<div class="chopinRow"><span id="chNow">${chopinTitle()}</span><button class="chNext" id="chNext" title="Następny utwór">⏭</button></div><div class="chCredit">Wykonanie: Patrizia Prati, nagrania z Wikimedia Commons (CC BY-SA)</div>
+    </div>`:''}
+    ${menuTab==='ev'?`
     <div class="st">Cesarz i wydarzenia</div>
     <div class="list">${row('mQuests','🏆','Zadania od cesarza',`zdobyte wieńce: ${laurels.size}/${QUESTS.length}`)}
       ${row('eTriumph','🎺','Pochód triumfalny','z bramy do forum lub świątyni')}${row('eRace','🏁','Wyścig rydwanów','potrzebny cyrk')}${row('eGames','⚔️','Igrzyska w Koloseum','potrzebne Koloseum')}${scenery==='vesuvius'?row('eVes','🌋','Erupcja Wezuwiusza',''):''}</div>
+    <div class="st">Zdjęcia</div>
+    <div class="list">${row('mPhoto','📷','Tryb fotograficzny','efekt makiety i zapis zdjęcia')}</div>`:''}
+    ${menuTab==='info'?`
     <div class="st">Wiedza</div>
-    <div class="list">${row('mAbout','🏛️','O makiecie Rzymu')}${row('mLegacy','🏗️','Dziedzictwo Rzymian','co zawdzięcza im dzisiejsza inżynieria')}${swrow('sInfo','ℹ️','Historia przy wyborze budynku',infoAuto)}</div>
-    <div class="st">Budowanie</div>
-    <div class="list">${swrow('sPlots','📐','Buduj tylko na działkach',onlyPlots)}
-      <div class="ri static"><span class="ic">🛡️</span><span class="tx">Wytycz castrum na tej mapie</span><select id="mCs">${sizes.map(x=>`<option value="${x}" ${x===28?'selected':''}>${x}×${x}</option>`).join('')}</select><button class="btn sm" id="mCastrum">Wytycz</button></div></div>
-    <div class="st">Więcej</div>
+    <div class="list">${row('mAbout','🏛️','O makiecie Rzymu')}${row('mLegacy','🏗️','Dziedzictwo Rzymian','co zawdzięcza im dzisiejsza inżynieria')}</div>
+    <div class="st">Pomoc</div>
     <div class="list">${isStandalone?'':row('mInstall','📲','Zainstaluj na ekranie')}
-      ${row('mCode','📋','Przenieś miasto kodem','na inny telefon lub komputer',`<span class="chev">${openMore==='code'?'⌄':'›'}</span>`)}
-      ${openMore==='code'?`<div class="ri static col"><textarea id="mCodeTxt" placeholder="Tu pojawi się kod albo wklej tu kod miasta"></textarea><div class="btns"><button class="btn" id="mCopy">Kopiuj kod</button><button class="btn" id="mLoad">Wczytaj kod</button></div></div>`:''}
       ${row('mHelp','🎮','Sterowanie','',`<span class="chev">${openMore==='help'?'⌄':'›'}</span>`)}
       ${openMore==='help'?`<div class="ri static col keys">${isTouch?'<span><b>1 palec</b> – przesuwanie mapy, <b>2 palce</b> – przybliżanie i obrót, ⟲ ⟳ – obrót o 45°.</span><span><b>Budowanie:</b> stuknij miejsce i zatwierdź ✓. Mury i drogi: stuknij początek i koniec albo przytrzymaj palec i rysuj.</span>':'<span><b>Lewy</b> buduje, <b>prawy</b> obraca, <b>kółko</b> przybliża, <b>środkowy</b> przesuwa.</span><span><b>WASD</b> przesuwanie · <b>Q/E</b> obrót · <b>R</b> obrót budynku · <b>Ctrl+Z</b> cofnij · <b>Esc</b> koniec budowania.</span>'}<span>W trybie rozglądania stuknij budowlę, aby poznać jej historię.</span></div>`:''}
-    </div></div>`;
+    </div>`:''}
+    </div>`;
   }
   const $=id=>card.querySelector('#'+id), on=(id,ev,fn)=>{ const el=$(id); if(el) el[ev]=fn; };
+  card.querySelectorAll('.mtab').forEach(b=>b.onclick=()=>{ menuTab=b.dataset.tab; renderMenu(); card.scrollTop=0; });
   on('mClose','onclick',closeModal); on('mBack','onclick',()=>{ menuPage='main'; renderMenu(); });
   // nowa gra
   on('nRome','onclick',()=>{ closeModal(); newGame('rome'); });
@@ -4980,9 +5020,9 @@ function swatch(kind,val){
     if(val===1){ g.fillStyle='#8fbf5c'; g.beginPath(); g.moveTo(0,96); g.lineTo(0,74); g.bezierCurveTo(26,74,30,26,48,26); g.bezierCurveTo(66,26,70,74,96,74); g.lineTo(96,96); g.fill();
       g.fillStyle='#7aab4c'; g.beginPath(); g.moveTo(0,96); g.lineTo(0,84); g.bezierCurveTo(30,84,40,48,56,52); g.bezierCurveTo(72,56,76,84,96,84); g.lineTo(96,96); g.fill();
       g.fillStyle='#fff'; g.font='bold 30px sans-serif'; g.textAlign='center'; g.fillText('▲',48,22); }
-    else { const lv=val==='s'?[0,0,3,3,3,0,0]:val>0?[0,1,2,3,2,1,0]:[2,1,0,0,0,1,2];
+    else { const lv=val==='s'?[0,0,3,3,3,0,0]:val===0?[2,2,2,2,2,2,2]:val>0?[0,1,2,3,2,1,0]:[2,1,0,0,0,1,2];
     lv.forEach((h,k)=>{ const x=k*14-2, y=70-h*14; g.fillStyle='#c49f74'; g.fillRect(x,y,15,96-y); g.fillStyle='#d2b48a'; g.fillRect(x,y+8,15,5); g.fillStyle='#8fbf5c'; g.fillRect(x,y,15,6); });
-    g.fillStyle='#fff'; g.font='bold 30px sans-serif'; g.textAlign='center'; g.fillText(val==='s'||val>0?'▲':'▼',48,34); }
+    g.fillStyle='#fff'; g.font='bold 30px sans-serif'; g.textAlign='center'; g.fillText(val===0?'═':val==='s'||val>0?'▲':'▼',48,34); }
   } else if(kind==='moat'){
     fill('#a9d17b'); g.fillStyle='#c4b391'; g.fillRect(0,24,96,48); g.fillStyle=WATERC; g.fillRect(0,32,96,32); g.fillStyle='#e6d6b4'; g.fillRect(0,22,96,6); g.fillRect(0,68,96,6);
     g.strokeStyle='#bfe8f2'; g.lineWidth=3; g.beginPath(); for(let x=0;x<=96;x+=4) g.lineTo(x,48+Math.sin(x/8)*3); g.stroke();
