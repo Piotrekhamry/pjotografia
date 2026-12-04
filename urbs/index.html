@@ -2753,12 +2753,14 @@ function corridorDist(x,z,sp){ const h=N/2; let best=99, kind=null;
 }
 // dolina rzeki za planszą: dno łagodnie wznosi się ku górom, a zbocza doliny rozchodzą się szerzej im dalej od miasta
 function rimRise(d){ const t=smooth(2.5,N*1.25,d); return 4.6*t*t; }
+// dno doliny, którą droga wychodzi z miasta – łagodnie wznosi się razem z okolicą, zamiast ciąć kanion w górach
+function roadFloor(d){ return rimRise(d)*0.62; }
 function rimHeight(x,z,sp){
   const h=N/2, d=Math.max(Math.abs(x),Math.abs(z))-h; if(d<-0.4) return -1.5; if(d<0.5){ const [cd,kind]=corridorDist(x,z,sp); return kind==='w'&&cd<0.6?BED:-0.012; }
   const hills=(vnoise(x/9,z/9,77)*0.9+vnoise(x/22,z/22,78)*2.0)*smooth(0.5,7,d)*(0.35+Math.min(1.4,d/N*1.3));
   const mount=smooth(N*0.55,N*1.5,d)*(3+7*vnoise(x/17,z/17,79));
   let y=hills+mount-0.012;
-  const [cd,kind]=corridorDist(x,z,sp); if(kind==='w'){ const fl=BED+rimRise(d), f=smooth(0.4,2.4+d*0.2,cd); y=Math.max(fl,fl*(1-f)+y*f); } else if(kind){ const f=smooth(0.4,2.2,cd); y=-0.012*(1-f)+y*f; }
+  const [cd,kind]=corridorDist(x,z,sp); if(kind==='w'){ const fl=BED+rimRise(d), f=smooth(0.4,2.4+d*0.2,cd); y=Math.max(fl,fl*(1-f)+y*f); } else if(kind){ const fl=roadFloor(d)-0.012, f=smooth(0.5,2.4+d*0.42,cd); y=fl*(1-f)+Math.max(y,fl)*f; }
   return y;
 }
 // Rzym ciągnie się daleko poza planszę: gęsta zabudowa przedmieść (instancje – tanie w rysowaniu)
@@ -2792,6 +2794,32 @@ function buildCityRim(sp,S,h){
   for(const m of [bm,rm,wm,gm]){ m.frustumCulled=false; g.add(m); }
   return g;
 }
+// punkt przy drodze wychodzącej z mapy: d – odległość od krawędzi, q – przesunięcie w bok od osi
+function rimPt(s,mid,d,q){ const h=N/2, a=h+d; return s.side==='n'?[mid+q,-a]:s.side==='s'?[mid+q,a]:s.side==='w'?[-a,mid+q]:[a,mid+q]; }
+const rimDecoMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,flatShading:true});
+// via jak Appia: krawężniki, szpaler cyprysów i pinii, grobowce i mauzolea przy drodze, kamienie milowe, gospodarstwa wśród pól
+function viaDeco(s,mid,w,len,sp){ const b=new B(), R=mulberry((s.a*131+s.b*17+s.side.charCodeAt(0)*7)>>>0), side=s.side;
+  const ang=side==='n'?Math.PI:side==='s'?0:side==='w'?-Math.PI/2:Math.PI/2; // obrót tak, by lokalne +z wskazywało od drogi na zewnątrz – ustawiany per strona
+  const Y=(x,z)=>rimHeight(x,z,sp), K='#e3d6bc';
+  for(let d=0.6;d<len;d+=0.6) for(const q of [-w/2-0.06,w/2+0.06]){ const [x,z]=rimPt(s,mid,d,q); b.box(side==='n'||side==='s'?0.1:0.6,0.05,side==='n'||side==='s'?0.6:0.1,x,roadFloor(d)+0.005,z,K); }
+  let k=0;
+  for(let d=1.0;d<len*0.92;d+=1.15,k++){ const urb=urbanF(d);
+    for(const sg of [-1,1]){ const q=sg*(w/2+0.5), [x,z]=rimPt(s,mid,d,q), y=Y(x,z); if(y>4.2) continue;
+      if(urb>0.4&&R()<0.7) continue;
+      if((k+(sg>0?1:0))%3!==2) b.cypress(x,z,0.75+R()*0.35,y-0.02);
+      else { b.cyl(0.035,0.55,x,y,z,'#7a5a3d',5); b.add(G.sph||new THREE.SphereGeometry(1,7,4),'#6a9a4a',x,y+0.62,z,0,0,0,0.42,0.16,0.42); } }
+    if(k%5===2) { const [x,z]=rimPt(s,mid,d,(k%2?1:-1)*(w/2+0.2)); b.cyl(0.05,0.2,x,roadFloor(d),z,'#d8ccb4',7); b.box(0.12,0.03,0.12,x,roadFloor(d),z,'#c8bca4'); }
+    if(urb<0.3&&k%3===1){ const sg=(k%2?1:-1), q=sg*(w/2+1.25), [x,z]=rimPt(s,mid,d+0.5,q), y=Y(x,z); if(y>3.8) continue; const t=R();
+      b.at(x,y,z,0,()=>{
+        if(t<0.3){ b.box(0.75,0.25,0.75,0,0,0,'#cfc3aa'); b.cyl(0.33,0.45,0,0.25,0,'#e6dcc7',16); b.cyl(0.35,0.05,0,0.7,0,'#d8ccb4',16); for(let a=0;a<10;a++){ const r=a/10*Math.PI*2; b.box(0.07,0.07,0.05,Math.sin(r)*0.33,0.75,Math.cos(r)*0.33,'#d8ccb4'); } } // okrągłe mauzoleum
+        else if(t<0.62){ b.box(0.5,0.42,0.42,0,0,0,'#e9dfc9'); b.box(0.56,0.05,0.48,0,0.42,0,'#d8ccb4'); b.roofZ(0.56,0.16,0.48,0,0.47,0,ROOF); b.box(0.14,0.22,0.02,0,0.02,0.215,'#8a6f55'); b.box(0.3,0.05,0.02,0,0.3,0.215,'#cfc3aa'); } // grobowiec-domek
+        else if(t<0.8){ b.box(0.36,0.32,0.36,0,0,0,'#d8ccb4'); b.box(0.42,0.04,0.42,0,0.32,0,'#efe4d0'); statue(b,0,0.36,0,MARBLE,1.4); } // ołtarz z posągiem
+        else { b.add(new THREE.ConeGeometry(0.5,1.2,4),'#ece5d6',0,0.6,0,0,Math.PI/4,0); b.box(0.75,0.06,0.75,0,0,0,'#cfc3aa'); } // piramida jak Cestiusza
+        b.cypress(0.5,-0.25,0.6,0); }); }
+    if(urb<0.15&&k%8===5){ const sg=(k%2?-1:1), q=sg*(w/2+3.2+R()*1.5), [x,z]=rimPt(s,mid,d,q), y=Y(x,z); if(y>3.2) continue;
+      b.at(x,y,z,R()*Math.PI,()=>{ b.box(1.1,0.4,0.7,0,0,0,'#efe1c4'); b.roofX(1.2,0.25,0.8,0,0.4,0,ROOF); b.box(0.5,0.3,0.5,0.75,0,0.1,'#e8d6b3'); b.roofZ(0.56,0.18,0.56,0.75,0.3,0.1,ROOF);
+        b.box(1.9,0.1,0.05,0.2,0,0.75,'#d8ccb4'); b.box(1.9,0.1,0.05,0.2,0,-0.6,'#d8ccb4'); for(let r=0;r<4;r++) b.box(0.32,0.03,1.0,-0.6+r*0.42,0,1.5,r%2?'#d9bf63':'#a7c46a'); }); } }
+  const m=new THREE.Mesh(b.geom(),rimDecoMat); m.castShadow=true; m.receiveShadow=true; return m; }
 function buildRim(){
   rimSig=edgeSig();
   if(rim){ scene.remove(rim); rim.traverse(o=>{ if(o.geometry&&o.geometry!==G.box) o.geometry.dispose(); }); }
@@ -2818,12 +2846,11 @@ function buildRim(){
     const g2=new THREE.BufferGeometry(); g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g2.setIndex(IX); g2.computeVertexNormals();
     const rm=new THREE.Mesh(g2,rimWaterMat); rm.material.side=THREE.DoubleSide; rim.add(rm); }
   try{ rim.add(aqueductSources()); }catch(e){ console.warn(e); }
-  for(const s of sp){ if(s.kind==='w') continue; const w=s.b-s.a+1, mid=(wx(s.a)+wx(s.b))/2, isW=s.kind==='w';
-    const mat=isW?rimWaterMat:rimRoadMat[s.kind==='r2'?2:1], hh=isW?0.012:0.03, y0=isW?WL-0.012:0.0;
-    const len=isW?L:Math.min(L,N*0.9), m=new THREE.Mesh(G.box,mat); m.receiveShadow=true;
-    if(s.side==='n'){ m.position.set(mid,y0+hh/2,-h-len/2); m.scale.set(w,hh,len); } else if(s.side==='s'){ m.position.set(mid,y0+hh/2,h+len/2); m.scale.set(w,hh,len); }
-    else if(s.side==='w'){ m.position.set(-h-len/2,y0+hh/2,mid); m.scale.set(len,hh,w); } else { m.position.set(h+len/2,y0+hh/2,mid); m.scale.set(len,hh,w); }
-    rim.add(m); }
+  for(const s of sp){ if(s.kind==='w') continue; const w=s.b-s.a+1, mid=(wx(s.a)+wx(s.b))/2, len=Math.min(L,N*1.3), n=Math.ceil(len/0.6), P=[], IX=[];
+    for(let k=0;k<=n;k++){ const d=k*len/n, y=roadFloor(d)+0.018; for(const q of [-w/2,w/2]){ const [x,z]=rimPt(s,mid,d,q); P.push(x,y,z); } if(k<n){ const a=k*2; IX.push(a,a+2,a+1,a+1,a+2,a+3); } }
+    const g2=new THREE.BufferGeometry(); g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g2.setIndex(IX); g2.computeVertexNormals();
+    const m=new THREE.Mesh(g2,rimRoadMat[s.kind==='r2'?2:1]); m.material.side=THREE.DoubleSide; m.receiveShadow=true; rim.add(m);
+    try{ rim.add(viaDeco(s,mid,w,len,sp)); }catch(e){ console.warn('via',e); } }
   // lasy, pinie i cyprysy za miastem
   const cones=[], pines=[];
   for(let k=0;k<5200&&cones.length+pines.length<2400;k++){ const x=(rnd()-0.5)*S*0.9, z=(rnd()-0.5)*S*0.9, d=Math.max(Math.abs(x),Math.abs(z))-h;
