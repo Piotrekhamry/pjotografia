@@ -1729,6 +1729,7 @@ function rebuildArcus(){
 }
 /* ---- Wielki most: wysokie łuki nad rzeką, pod którymi przepływają statki, z posągami na balustradach ---- */
 const DECK=1.15;
+let brLow=new Uint8Array(0); const DECK_L=0.42; const isLow=id=>brLow.length===N*N&&brLow[id]===1;
 let bridgeCnt=0, brH=new Float32Array(0), brA=new Float32Array(0), brB=new Float32Array(0), brAx=new Uint8Array(0), brDirty=true;
 function ponsShape(ea,eb,arch,y0=0){ const s=new THREE.Shape(); s.moveTo(-0.5,y0);
   if(arch){ s.lineTo(-arch.hw,y0); s.absarc(0,arch.sp,arch.hw,Math.PI,0,true); s.lineTo(arch.hw,y0); }
@@ -1759,6 +1760,18 @@ function ponsX(b,ea,eb,water,statue){
     if(arch){ b.add(arcRing(arch.hw,arch.hw+0.06,0.02),'#e6d6b4',0,arch.sp,0.29); b.add(arcRing(arch.hw,arch.hw+0.06,0.02),'#e6d6b4',0,arch.sp,-0.31); } }
   if(statue) for(const s of [-1,1]) bridgeStatue(b,0,top+0.15,s*0.3,s,Math.round((ea+eb)*7));
 }
+// most drewniany na palach (jak Pons Sublicius): niski, z łagodnym wjazdem – przejadą nim wozy
+function ponsWood(b,ea,eb,water,v){ const top=(ea+eb)/2, L=Math.hypot(1,eb-ea), ang=Math.atan2(eb-ea,1), P='#8a5f3b', P2='#6e4a2e', PL=['#9a7350','#8c6646','#a47c58'];
+  for(let k=0;k<8;k++){ const x=-0.5+(k+0.5)/8, y=ea+(eb-ea)*(k+0.5)/8; b.add(G.box,PL[(k+v)%3],x,y-0.025,0,0,0,ang,1/8-0.006,0.05,0.62); }
+  b.add(G.box,P2,0,top-0.075,0.27,0,0,ang,L,0.05,0.05); b.add(G.box,P2,0,top-0.075,-0.27,0,0,ang,L,0.05,0.05);
+  for(const z of [-0.3,0.3]){ b.add(G.box,P,0,top+0.13,z,0,0,ang,L,0.035,0.035); for(const x of [-0.5,0]){ const y=ea+(eb-ea)*(x+0.5); b.box(0.035,0.16,0.035,x,y,z,P); } if(v===1) b.box(0.03,0.16,0.03,0.5,eb,z,P); }
+  const y0=water?BED:Math.min(0,Math.min(ea,eb)-0.3);
+  for(const x of [-0.5,0]) { const yt=ea+(eb-ea)*(x+0.5)-0.1; if(yt-y0<0.05) continue; for(const z of [-0.24,0,0.24]) b.cyl(0.035,yt-y0,x,y0,z,P2,6); b.add(G.box,P,x,y0+(yt-y0)*0.45,0,0.6,0,0,0.025,0.025,0.62); b.box(0.05,0.05,0.6,x,yt-0.05,0,P); }
+  if(water) for(const x of [-0.5,0]) b.cyl(0.09,0.03,x,WL-0.015,0,'#c9bb9c',8); }
+function ponsWoodCorner(b,m,top,water){ const P='#8a5f3b'; b.box(0.62,0.05,0.62,0,top-0.05,0,'#9a7350');
+  for(const [dx,dz,bit] of [[1,0,1],[-1,0,2],[0,-1,4],[0,1,8]]) if(m&bit) b.box(dx?0.2:0.62,0.05,dz?0.2:0.62,dx*0.4,top-0.05,dz*0.4,'#9a6d42');
+  const y0=water?BED:Math.min(0,top-0.3); for(const [x,z] of [[-0.26,-0.26],[0.26,-0.26],[-0.26,0.26],[0.26,0.26]]) b.cyl(0.035,top-0.05-y0,x,y0,z,'#6e4a2e',6);
+  for(const [dx,dz,bit] of [[1,0,1],[-1,0,2],[0,-1,4],[0,1,8]]) if(!(m&bit)) b.box(dx?0.035:0.62,0.035,dz?0.035:0.62,dx*0.3,top+0.13,dz*0.3,P); }
 // wysokości: woda – pełna wysokość pomostu, ląd – rampa od końców mostu
 function computeBridges(){
   brDirty=false; const NN=N*N; if(brH.length!==NN){ brH=new Float32Array(NN); brA=new Float32Array(NN); brB=new Float32Array(NN); brAx=new Uint8Array(NN); }
@@ -1767,7 +1780,7 @@ function computeBridges(){
   for(let id=0;id<NN;id++){ if(line[id]!==4) continue; const i=id%N, j=(id/N)|0; let n=0; for(const [di,dj] of DIRS) if(lineAt(i+di,j+dj)===4) n++; if(n<=1){ dEnd[id]=0; q.push(id); } }
   for(let h=0;h<q.length;h++){ const id=q[h], i=id%N, j=(id/N)|0; for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(lineAt(ni,nj)!==4) continue; const nid=I(ni,nj); if(dEnd[nid]<0){ dEnd[nid]=dEnd[id]+1; q.push(nid); } } }
   bridgeCnt=0; for(let id=0;id<NN;id++) if(line[id]===4) bridgeCnt++;
-  for(let id=0;id<NN;id++){ if(line[id]!==4) continue; brH[id]=terrain[id]===2?DECK:Math.min(DECK,(Math.max(0,dEnd[id])+1)*DECK/3); }
+  for(let id=0;id<NN;id++){ if(line[id]!==4) continue; if(isLow(id)){ brH[id]=terrain[id]===2?DECK_L:Math.min(DECK_L,(Math.max(0,dEnd[id])+1)*0.14); continue; } brH[id]=terrain[id]===2?DECK:Math.min(DECK,(Math.max(0,dEnd[id])+1)*DECK/3); }
   // wysokości bezwzględne: nad wodą pomost biegnie prosto między przyczółkami (nie zapada się w dolinę między wysokimi brzegami)
   const base=id=>hgt[id]*LH, abs=new Float32Array(NN); for(let id=0;id<NN;id++) if(line[id]===4) abs[id]=base(id)+brH[id];
   { const fill=new Float32Array(NN); // „wypełnienie doliny”: pomost nie opada między wyższymi fragmentami po obu stronach
@@ -1786,7 +1799,7 @@ function computeBridges(){
     if(oldA[id]!==brA[id]||oldB[id]!==brB[id]) dirtyLines.add(id); }
 }
 function bridgeSteps(dh){ return Math.abs(dh)>0.16?Math.max(3,Math.round(Math.abs(dh)/0.07)):0; }
-function bridgeY(id,fx,fz){ const u=clamp((brAx[id]?fz:fx)+0.5,0,1), a=brA[id], dh=brB[id]-a, n=bridgeSteps(dh); if(!n) return a+dh*u; return a+dh*(Math.min(n-1,Math.floor(u*n))+0.5)/n; }
+function bridgeY(id,fx,fz){ const u=clamp((brAx[id]?fz:fx)+0.5,0,1), a=brA[id], dh=brB[id]-a, n=isLow(id)?0:bridgeSteps(dh); if(!n) return a+dh*u; return a+dh*(Math.min(n-1,Math.floor(u*n))+0.5)/n; }
 /* ---- zakończenie akweduktu: castellum z kaskadą do basenu ---- */
 function aqEnd(b,e){
   const H0=e*LH, CH=1.92+H0, TOP=2.12+H0, TX=-0.08, FX=0.2, SP=TOP-0.42;
@@ -2343,7 +2356,8 @@ function lineGeom(key){
   else if(wp[0]==='gate'){ const side=wp[2]||null; if(wp[1]==='x') gateX(b,side); else rotZ(()=>gateX(b,side)); }
   else if(wp[0]==='wgate'){ if(wp[1]==='x') waterGateX(b); else rotZ(waterGateX); }
   else if(wp[0]==='moat') moatG(b,+wp[1]);
-  else if(wp[0]==='ponsc'){ ponsCorner(b,+wp[1],parseInt(wp[2])/24,wp[2].includes('w')); }
+  else if(wp[0]==='ponsc'){ if(wp[2].includes('L')) ponsWoodCorner(b,+wp[1],parseInt(wp[2])/24,wp[2].includes('w')); else ponsCorner(b,+wp[1],parseInt(wp[2])/24,wp[2].includes('w')); }
+  else if(wp[0]==='ponsL'){ const qa=+wp[2], qb=parseInt(wp[3]), w=wp[3].includes('w'), v=+wp[4]; const fn=()=>ponsWood(b,qa/24,qb/24,w,v); if(wp[1]==='x') fn(); else b.at(0,0,0,-Math.PI/2,fn); }
   else if(wp[0]==='pons'){ const qa=+wp[2], qb=parseInt(wp[3]), w=wp[3].includes('w'), st=wp[3].includes('s'); const fn=()=>ponsX(b,qa/24,qb/24,w,st); if(wp[1]==='x') fn(); else b.at(0,0,0,-Math.PI/2,fn); }
   else if(wp[0]==='aqe'){ const m=key.match(/^aqe-([EWNS])(?:\+(\d+))?$/); const th={W:0,E:Math.PI,N:-Math.PI/2,S:Math.PI/2}[m[1]]; b.at(0,0,0,th,()=>aqEnd(b,+(m[2]||0))); }
   else if(key==='aq-x') aqX(b); else if(key==='aq-z') rotZ(aqX);
@@ -2467,7 +2481,7 @@ const ghostMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.8,f
 const MAXN=128, MAXC=64*64;
 let N=48, terrain, road, line, bld, hgt, sharp, hillMax=0;
 const LH=0.5, HMAX=6; // wysokość jednego poziomu wzgórza
-function alloc(n){ N=n; hgt=new Uint8Array(n*n); sharp=new Uint8Array(n*n); hillMax=0; terrain=new Uint8Array(N*N); road=new Uint8Array(N*N); line=new Uint8Array(N*N); bld=new Int32Array(N*N); }
+function alloc(n){ N=n; hgt=new Uint8Array(n*n); sharp=new Uint8Array(n*n); hillMax=0; terrain=new Uint8Array(N*N); road=new Uint8Array(N*N); line=new Uint8Array(N*N); bld=new Int32Array(N*N); brLow=new Uint8Array(N*N); }
 alloc(48);
 const I=(i,j)=>j*N+i;
 const inb=(i,j)=>i>=0&&j>=0&&i<N&&j<N;
@@ -3258,8 +3272,9 @@ function isWet(i,j){ return !inb(i,j)||terrain[I(i,j)]===2||line[I(i,j)]===3; }
 function lineKey(i,j){
   const k=lineAt(i,j); if(!k) return null;
   if(k===4&&(lineAt(i+1,j)===4||lineAt(i-1,j)===4)&&(lineAt(i,j+1)===4||lineAt(i,j-1)===4)){ const id4=I(i,j), q=brH.length===N*N?Math.round(brH[id4]*24):28; // zakręt albo rozwidlenie mostu
-    return 'ponsc-'+((lineAt(i+1,j)===4?1:0)+(lineAt(i-1,j)===4?2:0)+(lineAt(i,j-1)===4?4:0)+(lineAt(i,j+1)===4?8:0))+'-'+q+(terrain[id4]===2?'w':'l'); }
+    return 'ponsc-'+((lineAt(i+1,j)===4?1:0)+(lineAt(i-1,j)===4?2:0)+(lineAt(i,j-1)===4?4:0)+(lineAt(i,j+1)===4?8:0))+'-'+q+(terrain[id4]===2?'w':'l')+(isLow(id4)?'L':''); }
   if(k===4){ const hx=lineAt(i+1,j)===4||lineAt(i-1,j)===4; const id4=I(i,j), w=terrain[id4]===2; const qa=brA.length===N*N?Math.round(brA[id4]*24):0, qb=brA.length===N*N?Math.round(brB[id4]*24):0;
+    if(isLow(id4)) return 'ponsL-'+(hx?'x':'z')+'-'+qa+'-'+qb+(w?'w':'l')+'-'+((i*7+j*3)%4);
     return 'pons-'+(hx?'x':'z')+'-'+qa+'-'+qb+(w?'w':'l')+(w&&(i+j)%2===0?'s':''); }
   if(k===3) return 'moat-'+((isWet(i+1,j)?1:0)+(isWet(i-1,j)?2:0)+(isWet(i,j-1)?4:0)+(isWet(i,j+1)?8:0));
   const nE=k===1?wallish(i+1,j):lineAt(i+1,j)===k, nW=k===1?wallish(i-1,j):lineAt(i-1,j)===k, nN=k===1?wallish(i,j-1):lineAt(i,j-1)===k, nS=k===1?wallish(i,j+1):lineAt(i,j+1)===k;
@@ -3413,7 +3428,7 @@ function smoothAround(i0,j0){ const q=[[i0,j0]];
   calcHillMax(); aqLvlDirty=true; dirtyTerrain=true; dirtyRoads=true; }
 function setHeight(i,j,v){ if(!canRaise(i,j)) return false; const id=I(i,j); v=clamp(v,0,HMAX); if(hgt[id]===v) return false; hgt[id]=v; if(juice) softPop(i,j,'hill',-0.06,0.08); calcHillMax(); aqLvlDirty=true; arcusDirty=true;
   dirtyTerrain=true; dirtyRoads=true; dirtySave=true; aoDirty=true; beautyDirty=true; return true; }
-function setLine(i,j,v){ const id=I(i,j); if(line[id]===v) return false; const was=line[id]; line[id]=v; arcusDirty=true;
+function setLine(i,j,v){ const id=I(i,j); if(line[id]===v) return false; if(v!==4&&brLow.length===N*N) brLow[id]=0; const was=line[id]; line[id]=v; arcusDirty=true;
   if(v===4||was===4){ brDirty=true; dirtyWater=true; if(v===4&&!road[id]){ road[id]=2; dirtyRoads=true; waterNetDirty=true; } } if(v===2||was===2) aqLvlDirty=true;
   if(v===3){ terrain[id]=2; dirtyWater=true; if(hgt[id]>0){ hgt[id]=0; sharp[id]=1; } } // fosa na wzgórzu: wykopany rów do poziomu wody else if(was===3&&v===0&&terrain[id]===2) terrain[id]=0;
   for(const [di,dj] of DIRS) if(lineAt(i+di,j+dj)===3) dirtyLines.add(I(i+di,j+dj)); waterNetDirty=true; dirtyWalls=true; wallInDirty=true; markHouses(i,j); markLine(i,j); dirtyTerrain=true; dirtySave=true; return true; }
@@ -3571,7 +3586,7 @@ function clearCell(i,j){ const id=I(i,j); if(bld[id]) removeBuilding(bld[id]); s
    ========================================================= */
 function rle(a){ const out=[]; let prev=a[0],c=0; for(let k=0;k<a.length;k++){ if(a[k]===prev) c++; else { out.push(prev+'*'+c); prev=a[k]; c=1; } } out.push(prev+'*'+c); return out.join(','); }
 function unrle(s,n){ const a=new Uint8Array(n); let p=0; for(const part of s.split(',')){ const [v,c]=part.split('*').map(Number); a.fill(v,p,p+c); p+=c; } return a; }
-function serialize(){ const bl=[]; for(const b of buildings.values()) bl.push(b.u||b.fl?[b.type,b.x,b.z,b.rot,b.seed,b.lm||0,b.fl||0,b.u?1:0]:b.lm?[b.type,b.x,b.z,b.rot,b.seed,b.lm]:[b.type,b.x,b.z,b.rot,b.seed]); const o={v:2,N,t:rle(terrain),r:rle(road),l:rle(line),b:bl}; { const sts=[]; let k=0; for(const b of buildings.values()){ if(b.st&&Object.keys(b.st).length) sts.push([k,b.st]); k++; } if(sts.length) o.st=sts; } if(biome!=='italia') o.bm=biome; if(hillMax) o.h=rle(hgt); if(sharp.some(v=>v)) o.sh=rle(sharp); if(romeYear!==null) o.ry=romeYear; if(rebuild) o.rb=rebuild.targets.map(t=>[t.type,t.x,t.z,t.rot,t.lm,t.done?1:0]); if(scenery) o.sc=scenery; if(typeof fleet!=='undefined'&&fleet.length) o.fs=fleet.map(f=>[f.h,f.s,f.c]); return JSON.stringify(o); }
+function serialize(){ const bl=[]; for(const b of buildings.values()) bl.push(b.u||b.fl?[b.type,b.x,b.z,b.rot,b.seed,b.lm||0,b.fl||0,b.u?1:0]:b.lm?[b.type,b.x,b.z,b.rot,b.seed,b.lm]:[b.type,b.x,b.z,b.rot,b.seed]); const o={v:2,N,t:rle(terrain),r:rle(road),l:rle(line),b:bl}; { const lo=[]; for(let id=0;id<brLow.length;id++) if(brLow[id]&&line[id]===4) lo.push(id); if(lo.length) o.lo=lo; } { const sts=[]; let k=0; for(const b of buildings.values()){ if(b.st&&Object.keys(b.st).length) sts.push([k,b.st]); k++; } if(sts.length) o.st=sts; } if(biome!=='italia') o.bm=biome; if(hillMax) o.h=rle(hgt); if(sharp.some(v=>v)) o.sh=rle(sharp); if(romeYear!==null) o.ry=romeYear; if(rebuild) o.rb=rebuild.targets.map(t=>[t.type,t.x,t.z,t.rot,t.lm,t.done?1:0]); if(scenery) o.sc=scenery; if(typeof fleet!=='undefined'&&fleet.length) o.fs=fleet.map(f=>[f.h,f.s,f.c]); return JSON.stringify(o); }
 function clearWorld(){ try{ units.length=0; selectUnit(null); extraFires.length=0; }catch(_){} romeYear=null; aqLvlDirty=true; arcusDirty=true; brDirty=true; if(typeof arcBridgeGroup!=='undefined') arcBridgeGroup.clear();
   if(typeof setScenery!=='undefined') setScenery(null);
   if(typeof clearRebuildMarkers!=='undefined'){ clearRebuildMarkers(); rebuild=null; triumph=null; race=null; games=null; follow=null; cortege=null; }
@@ -3588,7 +3603,7 @@ function resizeWorld(n){ clearWorld(); alloc(n); buildBoard(); resetCamera(); di
 function deserialize(str){
   const o=JSON.parse(str); if(!o||!o.N) throw new Error('zły zapis'); biome=BIOMES[o.bm]?o.bm:'italia'; try{ applyBiome(); }catch(_){}
   if(o.N!==N) resizeWorld(o.N); else { clearWorld(); alloc(o.N); }
-  terrain.set(unrle(o.t,N*N)); road.set(unrle(o.r,N*N)); line.set(unrle(o.l,N*N)); if(o.h) hgt.set(unrle(o.h,N*N)); else hgt.fill(0); if(o.sh) sharp.set(unrle(o.sh,N*N)); else sharp.fill(0); calcHillMax();
+  terrain.set(unrle(o.t,N*N)); road.set(unrle(o.r,N*N)); line.set(unrle(o.l,N*N)); for(const id of (o.lo||[])) if(id<N*N) brLow[id]=1; if(o.h) hgt.set(unrle(o.h,N*N)); else hgt.fill(0); if(o.sh) sharp.set(unrle(o.sh,N*N)); else sharp.fill(0); calcHillMax();
   const ids=[]; for(const [type,x,z,rot,seed,lm,fl,u] of o.b){ if(!DEFS[type]){ ids.push(0); continue; } const id=addBuilding(type,x,z,rot,seed,false,lm||null,fl||null); ids.push(id); if(u) buildings.get(id).u=1; }
   for(const [k,st] of (o.st||[])){ const b=buildings.get(ids[k]); if(b&&st){ b.st=st; STYLED=true; if(b.type!=='house') try{ refreshGeom(b); }catch(_){} } }
   setScenery(o.sc||null); romeYear=o.ry??null; if(typeof updateEraLabel==='function') updateEraLabel();
@@ -3870,10 +3885,11 @@ function rebuildRoadLists(){
 }
 const isRoad=(i,j)=>inb(i,j)&&road[I(i,j)]>0;
 function groundY(i,j){ if(!inb(i,j)) return 0.035; const id=I(i,j); if(line[id]===4) return 0.01; return road[id]&&terrain[id]===2?0.14:(road[id]===2?0.04:0.035); }
+function cartBridgeOk(id){ return isLow(id)||(brA.length===N*N&&!bridgeSteps(brB[id]-brA[id])); }
 function adjBuilding(i,j){ for(const [di,dj] of DIRS){ const ni=i+di,nj=j+dj; if(inb(ni,nj)&&bld[I(ni,nj)]) return true; } return false; }
 function nextCell(a){
   const opts=[]; const sx=a.bx-a.ax, sz=a.bz-a.az;
-  for(const [di,dj] of DIRS8){ const ni=a.bx+di, nj=a.bz+dj; if(!inb(ni,nj)) continue; const r=road[I(ni,nj)]; if(!r) continue; if(di&&dj&&!diagLink(a.bx,a.bz,di,dj)) continue; if(isDrawUp(ni,nj)||isGateShut(ni,nj)) continue; if(a.kind==='cart'&&r!==2) continue; if(Math.abs(hgt[I(ni,nj)]-hgt[I(a.bx,a.bz)])>1) continue; if(ni===a.ax&&nj===a.az) continue; opts.push({i:ni,j:nj,st:di===sx&&dj===sz}); }
+  for(const [di,dj] of DIRS8){ const ni=a.bx+di, nj=a.bz+dj; if(!inb(ni,nj)) continue; const r=road[I(ni,nj)]; if(!r) continue; if(di&&dj&&!diagLink(a.bx,a.bz,di,dj)) continue; if(isDrawUp(ni,nj)||isGateShut(ni,nj)) continue; if(a.kind==='cart'&&(r!==2||(line[I(ni,nj)]===4&&!cartBridgeOk(I(ni,nj))))) continue; if(Math.abs(hgt[I(ni,nj)]-hgt[I(a.bx,a.bz)])>1) continue; if(ni===a.ax&&nj===a.az) continue; opts.push({i:ni,j:nj,st:di===sx&&dj===sz}); }
   if(!opts.length){ if(isRoad(a.ax,a.az)&&(a.kind!=='cart'||road[I(a.ax,a.az)]===2)) return {i:a.ax,j:a.az}; return {i:a.bx,j:a.bz}; }
   const st=opts.find(o=>o.st); const ps=a.kind==='ped'?0.55:0.82;
   if(st && rnd()<ps) return st; return pickArr(opts);
@@ -4252,7 +4268,7 @@ function updateAgents(dt,time){
     if(!a.init||!isFinite(a.rx)||!isFinite(a.y)) continue;
     if(a.kind==='ped'){ const talk=a.pause>0&&!a.carry; if(hillMax||bridgeCnt){ const fx=Math.sin(a.ry)*0.14, fz=Math.cos(a.ry)*0.14, sl=(hY(a.rx+fx,a.rz+fz)-hY(a.rx-fx,a.rz-fz))/0.28; a.sl=(a.sl||0)+(sl-(a.sl||0))*0.15; } else a.sl=0;
       const up=a.pause>0?0:clamp(a.sl,-0.8,1.2); let es=1; if(a.em>0){ a.em-=0.016; es=1-Math.max(0,a.em)*1.2; } person(a.rx,a.y,a.rz,a.ry+(talk?Math.sin(time*1.3+a.lane*9)*0.5:0),a.sc*es,todayMode?a.mcol:a.col,a.skin,a.ph,todayMode?null:a.carry,false,a.pause>0?0:(up>0.12?0.75:1),up>0?up*0.16:up*0.06,talk?(Math.sin(time*3+a.lane*7)*0.5+0.5)*0.6:0); }
-    else { parent(a.rx,a.y,a.rz,a.ry,1); if(cnt.cart>=CCAP) continue; put('cart',WOOD); put('cargo',a.col); put('wheel','#5a4030',offW1); put('wheel','#5a4030',offW2); put('ox',a.animal);
+    else { let tl=0; if(hillMax||bridgeCnt){ const fx=Math.sin(a.ry)*0.18, fz=Math.cos(a.ry)*0.18; tl=-Math.atan2(hY(a.rx+fx,a.rz+fz)-hY(a.rx-fx,a.rz-fz),0.36); } parent(a.rx,a.y,a.rz,a.ry,1,tl); if(cnt.cart>=CCAP) continue; put('cart',WOOD); put('cargo',a.col); put('wheel','#5a4030',offW1); put('wheel','#5a4030',offW2); put('ox',a.animal);
       _LM.copy(_PM).multiply(offCh); _AP.setFromMatrixPosition(_LM); person(_AP.x,_AP.y-0.06,_AP.z,a.ry,0.9,a.driver,a.skin,0,null,false,0); }
   }
   for(const p of patrols){
@@ -4440,7 +4456,8 @@ function paintLine(a,b){ const steps=Math.max(Math.abs(b.i-a.i),Math.abs(b.j-a.j
 function commitPath(a,b){ juice=true; try{ commitPath0(a,b); } finally{ juice=false; } }
 function commitPath0(a,b){
   const cells=toolPath(a,b).filter(([i,j])=>pathValid(i,j)); const snap=serialize(); let ch=false;
-  for(const [i,j] of cells){ if(tool.kind==='road') ch=setRoad(i,j,tool.val)||ch; else ch=setLine(i,j,tool.val)||ch; }
+  for(const [i,j] of cells){ if(tool.kind==='road') ch=setRoad(i,j,tool.val)||ch; else { const id=I(i,j), lo=tool.val===4&&tool.low?1:0, was=line[id]===4&&brLow[id]; if(tool.val===4) brLow[id]=lo; ch=setLine(i,j,tool.val)||ch;
+      if(tool.val===4&&line[id]===4&&was!==lo){ ch=true; brDirty=true; for(const [di,dj] of [[0,0],...DIRS]) if(inb(i+di,j+dj)) dirtyLines.add(I(i+di,j+dj)); } } }
   if(ch){ pushUndo(snap); sfx('pop'); } else if(cells.length===0) toast('Tu nie można');
 }
 function placeAt(c){
@@ -4723,6 +4740,7 @@ const TOOLS=[
   {id:'t-down',cat:'teren',kind:'height',val:-1,name:'Obniż',hint:'Przeciągnij, aby obniżyć teren o poziom'},
   {id:'t-flat',cat:'teren',kind:'height',val:0,name:'Wyrównaj',hint:'Kliknij teren na wysokości, jakiej chcesz, i przeciągnij – wszystko pod pędzlem stanie się równe (podniesie się albo obniży)'},
   {id:'r-narrow',cat:'drogi',kind:'road',val:1,name:'Ulica',hint:'Przeciągnij od punktu do punktu — ulica biegnie prosto, z jednym zakrętem pod kątem prostym'},
+  {id:'l-ponsL',cat:'drogi',kind:'line',val:4,low:1,name:'Most drewniany',hint:'Niski most na palach z łagodnym wjazdem – przejadą nim wozy (na kamiennym moście ze schodami tylko piesi). Tak wyglądał najstarszy most Rzymu, Pons Sublicius'},
   {id:'l-pons',cat:'drogi',kind:'line',val:4,name:'Wielki most',hint:'Przeciągnij przez rzekę od brzegu do brzegu – wysokie łuki, pod którymi przepłyną statki, i posągi na balustradach'},
   {id:'r-wide',cat:'drogi',kind:'road',val:2,name:'Via (szeroka)',hint:'Szeroka droga — jeżdżą nią wozy, piesi idą poboczem'},
   {id:'r-narrowd',cat:'drogi',kind:'road',val:1,diag:true,name:'Ulica skośna',hint:'Przeciągnij – ulica biegnie pod kątem 45°, a resztę drogi dokończy prosto'},
