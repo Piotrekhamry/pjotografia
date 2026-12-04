@@ -136,6 +136,16 @@ body.photo #handbook{display:none!important}
 #hint{opacity:0;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dockh) + 18px + env(safe-area-inset-bottom) - var(--vfix,0px));background:rgba(60,45,32,.78);color:#fff;padding:7px 14px;border-radius:12px;font-size:12.5px;max-width:min(560px,calc(100% - 24px));text-align:center;pointer-events:none;z-index:4;transition:opacity .3s}
 #info{position:fixed;left:calc(12px + env(safe-area-inset-left));top:205px;width:330px;max-height:calc(100vh - var(--dockh) - 240px);overflow:auto;background:var(--panel);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px 12px;z-index:6;opacity:0;transform:translateX(-14px);pointer-events:none;transition:opacity .25s,transform .25s;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #info.show{opacity:1;transform:none;pointer-events:auto}
+#bugDlg{position:fixed;inset:0;background:rgba(40,28,18,.35);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+#bugDlg.show{display:flex}
+#bugDlg .bc{position:relative;background:var(--panel);border-radius:20px;box-shadow:var(--shadow);padding:18px 18px 14px;width:min(440px,100%)}
+#bugDlg .bt{font-family:Cinzel,serif;font-weight:700;font-size:19px;color:var(--terra2)}
+#bugDlg p{font-size:13px;color:#6b5236;margin:6px 0 10px}
+#bugDlg textarea{width:100%;min-height:110px;border-radius:12px;border:1.5px solid #e2d2b6;padding:10px;font:inherit;font-size:14px;resize:vertical;background:#fffaf1;box-sizing:border-box}
+#bugDlg .bl{display:flex;gap:8px;align-items:center;font-size:13px;margin:8px 0;color:#5a4630}
+#bugDlg .bb{display:flex;gap:8px}#bugDlg .bb button{flex:1;border:0;border-radius:12px;padding:10px;font-weight:800;cursor:pointer;background:#efe4d2;color:var(--terra2)}#bugDlg .bb button.p{background:var(--terra);color:#fff}
+#bugDlg .bs{font-size:12.5px;margin-top:8px;color:#5a4630;min-height:16px}
+#bugDlg .x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:10px;background:#efe4d2;font-size:18px;cursor:pointer}
 #info .act.design{background:#efe4d2;color:var(--terra2)}
 #designer{position:fixed;left:calc(12px + env(safe-area-inset-left));top:110px;width:330px;max-height:calc(100vh - var(--dockh) - 200px);overflow:auto;background:var(--panel);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px 12px;z-index:7;opacity:0;transform:translateX(-14px);pointer-events:none;transition:opacity .25s,transform .25s}
 #designer.show{opacity:1;transform:none;pointer-events:auto}
@@ -2324,7 +2334,7 @@ const perf={acc:0,n:0,slow:0,fast:0};
 function setGfx(l){ gfxLevel=l; gfxChangeT=performance.now(); PR_MAX=GFX.pr(l); PR_MIN=GFX.prMin(l); GRASS_D=GFX.grass(l); prNow=PR_MAX; renderer.setPixelRatio(prNow); try{ onResize(); }catch(_){}
   try{ const sz=GFX.shadow(l); if(sun.shadow.mapSize.x!==sz){ sun.shadow.mapSize.set(sz,sz); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } }catch(_){}
   try{ for(const k in PP) PP[k].castShadow=l>0; }catch(_){} try{ rebuildGrass(); }catch(_){} }
-function adaptQuality(frameMs){ perf.acc+=frameMs; perf.n++; if(perf.n<30) return; const avg=perf.acc/perf.n; perf.acc=0; perf.n=0;
+function adaptQuality(frameMs){ perf.acc+=frameMs; perf.n++; if(perf.n<30) return; const avg=perf.acc/perf.n; window.__dtAvg=avg/1000; perf.acc=0; perf.n=0;
   if(document.hidden) return;
   if(avg>24){ perf.slow++; perf.fast=0; } else if(avg<15){ perf.fast++; perf.slow=0; } else { perf.slow=Math.max(0,perf.slow-1); perf.fast=0; }
   let np=prNow; if(perf.slow>=2&&prNow>PR_MIN){ np=Math.max(PR_MIN,prNow-0.25); perf.slow=0; } else if(perf.fast>=6&&prNow<PR_MAX){ np=Math.min(PR_MAX,prNow+0.25); perf.fast=0; }
@@ -4697,6 +4707,7 @@ function renderItems(){
 }
 let seenInfo=new Set(); try{ seenInfo=new Set(JSON.parse(localStorage.getItem('urbs-seen')||'[]')); }catch(e){}
 function selectTool(id){
+  blog('🔧 narzędzie: '+id);
   if(id!=='camera'&&tool.id===id) id='camera';
   pending=null; if(typeof actEl!=='undefined') showAct();
   tool=SPECIAL[id]||TOOLS.find(t=>t.id===id)||SPECIAL.camera;
@@ -4745,7 +4756,35 @@ document.getElementById('bGrid').onclick=toggleGrid;
 document.getElementById('bPeople').onclick=e=>{ peopleOn=!peopleOn; e.currentTarget.classList.toggle('off',!peopleOn); if(!peopleOn){ agents.length=0; patrols.length=0; } };
 document.getElementById('bSound').onclick=e=>{ muted=!muted; e.currentTarget.textContent=muted?'🔇':'🔊'; if(!muted) ensureAudio(); };
 let toastT=0; const toastEl=document.getElementById('toast');
-function toast(msg,ms){ toastEl.textContent=msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>toastEl.classList.remove('show'),ms||Math.max(1700,msg.length*55)); }
+// ---- 🐞 zgłaszanie błędów: dziennik ostatnich akcji, przechwycone błędy, raport wysyłany do GitHub Issues (przez funkcję na Vercelu) ----
+const URBS_VER='2026.12.04', BUG_URL='https://pjotografia.vercel.app/api/urbs-bug', BLOG=[], BERR=[];
+function blog(t){ BLOG.push(new Date().toTimeString().slice(0,8)+' '+String(t).slice(0,160)); if(BLOG.length>60) BLOG.shift(); }
+window.addEventListener('error',e=>{ BERR.push((e.message||'błąd')+' @'+(e.lineno||'?')+':'+(e.colno||'?')); if(BERR.length>20) BERR.shift(); });
+window.addEventListener('unhandledrejection',e=>{ BERR.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200)); if(BERR.length>20) BERR.shift(); });
+{ const ce=console.error.bind(console); console.error=(...a)=>{ try{ BERR.push(a.map(x=>x&&x.stack?x.stack.split('\n').slice(0,3).join(' | '):String(x)).join(' ').slice(0,300)); if(BERR.length>20) BERR.shift(); }catch(_){} ce(...a); }; }
+function bugReport(desc,withCity){ let code=''; if(withCity){ try{ code=btoa(unescape(encodeURIComponent(serialize()))); }catch(_){ code='(nie udało się zapisać miasta)'; } }
+  let fps='?'; try{ fps=String(Math.round(1/Math.max(1e-3,window.__dtAvg||0.016))); }catch(_){}
+  return { desc:String(desc||'').slice(0,4000), ver:URBS_VER, url:location.href.slice(0,200), ua:navigator.userAgent.slice(0,240), view:innerWidth+'×'+innerHeight+' @'+(devicePixelRatio||1),
+    gfx:String(typeof gfxLevel!=='undefined'?gfxLevel:'?'), fps, era:String(typeof romeYear!=='undefined'&&romeYear!==null?romeYear:''), stats:'budynki '+buildings.size+', oddziały '+units.length+', N='+N,
+    log:BLOG.slice(-40), errs:BERR.slice(-15), code }; }
+function bugText(r){ return `URBS – raport błędu (${r.ver})\n\n${r.desc}\n\n${r.view} · ${r.ua}\n${r.stats} · gfx ${r.gfx}\n\nBłędy:\n${r.errs.join('\n')||'(brak)'}\n\nOstatnie akcje:\n${r.log.join('\n')}\n\nMiasto:\n${r.code||'(nie dołączono)'}`; }
+const bugEl=document.createElement('div'); bugEl.id='bugDlg'; document.body.appendChild(bugEl);
+function openBug(){ bugEl.innerHTML=`<div class="bc"><button class="x" aria-label="Zamknij">×</button><div class="bt">🐞 Zgłoś błąd</div>
+  <p>Opisz krótko, co zrobiłeś i co poszło nie tak. Raport sam dołączy ostatnie akcje w grze, błędy techniczne i (jeśli chcesz) zapis Twojego miasta, żeby dało się odtworzyć sytuację.</p>
+  <textarea id="bugTxt" placeholder="Np. wydałem czterem oddziałom rozkaz Postój, jeden został w szyku…"></textarea>
+  <label class="bl"><input type="checkbox" id="bugCity" checked> dołącz zapis miasta</label>
+  <div class="bb"><button id="bugSend" class="p">Wyślij raport</button><button id="bugCopy">Kopiuj tekst</button></div><div class="bs" id="bugStat"></div></div>`;
+  bugEl.classList.add('show'); const st=bugEl.querySelector('#bugStat');
+  bugEl.querySelector('.x').onclick=()=>bugEl.classList.remove('show'); bugEl.onclick=e=>{ if(e.target===bugEl) bugEl.classList.remove('show'); };
+  const rep=()=>bugReport(bugEl.querySelector('#bugTxt').value,bugEl.querySelector('#bugCity').checked);
+  const copy=async r=>{ try{ await navigator.clipboard.writeText(bugText(r)); return true; }catch(_){ return false; } };
+  bugEl.querySelector('#bugCopy').onclick=async()=>{ st.textContent=(await copy(rep()))?'📋 Skopiowane – wklej w wiadomości do twórcy gry':'Nie udało się skopiować'; };
+  bugEl.querySelector('#bugSend').onclick=async()=>{ const r=rep(); if(!r.desc.trim()){ st.textContent='Napisz choć jedno zdanie, co się stało 🙂'; return; } st.textContent='Wysyłam…';
+    try{ const res=await fetch(BUG_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(r)}); const j=await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error(j.error||res.status); st.textContent='✅ Dzięki! Raport #'+(j.number||'')+' trafił do twórcy gry'; blog('🐞 wysłano raport'); setTimeout(()=>bugEl.classList.remove('show'),2200); }
+    catch(e){ const ok=await copy(r); st.textContent='Nie udało się wysłać ('+(e.message||'brak sieci')+'). '+(ok?'Raport skopiowałem do schowka – wklej go w wiadomości.':'Użyj „Kopiuj tekst”.'); } };
+}
+function toast(msg,ms){ blog('💬 '+msg); toastEl.textContent=msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>toastEl.classList.remove('show'),ms||Math.max(1700,msg.length*55)); }
 
 /* =========================================================
    Ciekawostki historyczne
@@ -4998,7 +5037,7 @@ function loadSlot(id){
 }
 function deleteSlot(id){ setSlots(getSlots().filter(x=>x.id!==id)); lsDel('urbs-slot-'+id); }
 function uniqueName(base){ const names=new Set(getSlots().map(s=>s.name)); if(!names.has(base)) return base; let k=2; while(names.has(base+' '+k)) k++; return base+' '+k; }
-function newGame(kind,opt={}){
+function newGame(kind,opt={}){ blog('🆕 nowa gra: '+kind);
   saveCurrent(false); if(todayMode) setToday(false); hideInfo();
   let name='Nowe miasto'; biome='italia'; applyBiome();
   if(kind==='region'){ const keys=Object.keys(BIOMES), key=opt.region==='any'||!BIOMES[opt.region]?keys[Math.floor(Math.random()*keys.length)]:opt.region; biome=key; resizeWorld(opt.n||64); genRegion(key,Math.floor(Math.random()*1e9)); name=BIOMES[key].n; setTimeout(()=>showInfo('reg_'+key),400); }
@@ -5128,6 +5167,7 @@ ${swrow('sGrid','▦','Siatka',gridOn)}${swrow('sLabels','🏷️','Podpisy budo
     <div class="list">${row('mAbout','🏛️','O makiecie Rzymu')}${row('mLegacy','🏗️','Dziedzictwo Rzymian','co zawdzięcza im dzisiejsza inżynieria')}</div>
     <div class="st">Pomoc</div>
     <div class="list">${isStandalone?'':row('mInstall','📲','Zainstaluj na ekranie')}
+      ${row('mBug','🐞','Zgłoś błąd','coś działa dziwnie? wyślij raport jednym kliknięciem')}
       ${row('mHelp','🎮','Sterowanie','',`<span class="chev">${openMore==='help'?'⌄':'›'}</span>`)}
       ${openMore==='help'?`<div class="ri static col keys">${isTouch?'<span><b>1 palec</b> – przesuwanie mapy, <b>2 palce</b> – przybliżanie i obrót, ⟲ ⟳ – obrót o 45°.</span><span><b>Budowanie:</b> stuknij miejsce i zatwierdź ✓. Mury i drogi: stuknij początek i koniec albo przytrzymaj palec i rysuj.</span>':'<span><b>Lewy</b> buduje, <b>prawy</b> obraca, <b>kółko</b> przybliża, <b>środkowy</b> przesuwa.</span><span><b>WASD</b> przesuwanie · <b>Q/E</b> obrót · <b>R</b> obrót budynku · <b>Ctrl+Z</b> cofnij · <b>Esc</b> koniec budowania.</span>'}<span>W trybie rozglądania stuknij budowlę, aby poznać jej historię.</span></div>`:''}
     </div>`:''}
@@ -5181,6 +5221,7 @@ ${swrow('sGrid','▦','Siatka',gridOn)}${swrow('sLabels','🏷️','Podpisy budo
   on('mCastrum','onclick',()=>{ pushUndo(); makeCastrum(+$('mCs').value,true); closeModal(); sfx('pop'); toast('Castrum wytyczone'); });
   on('mInstall','onclick',()=>openInstall());
   on('mCode','onclick',()=>{ openMore=openMore==='code'?null:'code'; renderMenu(); });
+  on('mBug','onclick',()=>{ closeModal(); openBug(); });
   on('mHelp','onclick',()=>{ openMore=openMore==='help'?null:'help'; renderMenu(); });
   on('mCopy','onclick',async()=>{ const code=btoa(unescape(encodeURIComponent(serialize()))); $('mCodeTxt').value=code; try{ await navigator.clipboard.writeText(code); toast('Skopiowano kod miasta'); }catch(e){ $('mCodeTxt').select(); toast('Zaznacz i skopiuj kod z pola'); } });
   on('mLoad','onclick',()=>{ const v=$('mCodeTxt').value.trim(); if(!v){ toast('Wklej najpierw kod'); return; }
@@ -6143,7 +6184,7 @@ function renderHandbook(){ if(!hbOpen){ handbook.classList.remove('show'); retur
   handbook.querySelectorAll('.hf').forEach(bt=>bt.onclick=()=>{ const u=units.find(x=>x.id===+bt.dataset.f); if(u){ flyTo(u.cx,u.cz,12); if(!selUnits.includes(u)) setSelection(selUnits.concat([u])); } });
   handbook.classList.add('show'); }
 // rozkaz dla wszystkich zaznaczonych; wspólny postój = jeden połączony obóz
-function setOrderAll(o){ const list=selUnits.slice(); if(!list.length) return;
+function setOrderAll(o){ const list=selUnits.slice(); if(!list.length) return; blog('⚔️ rozkaz '+o+' dla '+list.map(u=>u.type+'#'+u.id+'('+u.order+')').join(', '));
   if(o==='rest'&&list.length>1){ groupRest(list); renderUnitBar(); renderHandbook(); return; }
   list.forEach((u,k)=>setOrder(u,o,k>0)); renderUnitBar(); renderHandbook(); }
 function groupRest(list){ let cx=0,cz=0; for(const u of list){ cx+=u.cx; cz+=u.cz; } cx/=list.length; cz/=list.length; const R2=list.length>1?1.25:0;
@@ -6157,7 +6198,7 @@ function unitTap(e){ if(!units.length) return false; const r=canvas.getBoundingC
     const rad=Math.max(28,60*8/Math.max(4,camera.position.distanceTo(controls.target))); if(d<rad&&d<bd){ bd=d; best=u; } }
   if(best){ if(e.shiftKey||hbOpen) setSelection(selUnits.includes(best)?selUnits.filter(x=>x!==best):selUnits.concat([best])); else selectUnit(selUnit===best&&selUnits.length===1?null:best); sfx('tick'); return true; } return false; }
 function camTap(c,e){ if(e&&unitTap(e)) return; if(selUnits.length&&c&&c.inside){ const OFF=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
-    selUnits.forEach((u,k)=>{ u.restAt=null; if(u.order!=='testudo'&&u.order!=='patrol') u.order='move'; removeUnitFire(u); const [ox,oz]=OFF[k%OFF.length]; orderMove(u,c.i+ox*(k>8?2:1),c.j+oz*(k>8?2:1),k>0); }); renderUnitBar(); renderHandbook(); return; } tapInfo(c); }
+    selUnits.forEach((u,k)=>{ u.restAt=null; const prev=u.order; if(u.order!=='testudo'&&u.order!=='patrol') u.order='move'; removeUnitFire(u); const [ox,oz]=OFF[k%OFF.length]; if(!orderMove(u,c.i+ox*(k>8?2:1),c.j+oz*(k>8?2:1),k>0)&&!orderMove(u,c.i,c.j,true)) u.order=prev==='rest'||prev==='move'?'stand':prev; }); renderUnitBar(); renderHandbook(); return; } tapInfo(c); }
 const unitBar=document.createElement('div'); unitBar.id='unitBar'; document.body.appendChild(unitBar);
 const ORD={move:'w marszu',stand:'czeka na rozkazy',testudo:'w żółwiu (testudo)',patrol:'patroluje ulice',guard:'na warcie',drill:'ćwiczy',rest:'odpoczywa w obozie',home:'wraca do koszar'};
 let ubTab='ruch', ubMin=false, ubLast=null;
