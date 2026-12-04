@@ -1860,6 +1860,14 @@ function computeBridges(){
 }
 function bridgeSteps(dh){ return Math.abs(dh)>0.16?Math.max(3,Math.round(Math.abs(dh)/0.07)):0; }
 function bridgeY(id,fx,fz){ const u=clamp((brAx[id]?fz:fx)+0.5,0,1), a=brA[id], dh=brB[id]-a, n=isLow(id)?0:bridgeSteps(dh); if(!n) return a+dh*u; return a+dh*(Math.min(n-1,Math.floor(u*n))+0.5)/n; }
+/* ---- akwedukt kończący się nad drogą: brama wodna na czterech filarach (jak Porta Maggiore) – droga przechodzi pod zbiornikiem, woda spływa do misek po bokach ---- */
+function aqEndRoad(b,e){ const H0=e*LH, CH=1.92+H0, Y1=1.25, TOP=CH+0.12;
+  b.box(0.34,0.16,0.34,-0.4,CH,0,'#efe3c8'); b.box(0.34,0.02,0.16,-0.4,CH+0.16,0,WATERC);
+  for(const x of [-0.4,0.4]) for(const z of [-0.4,0.4]){ b.box(0.18,Y1,0.18,x,0,z,TRAV); b.box(0.22,0.05,0.22,x,Y1,z,'#efe3c8'); }
+  for(const [ax,rot] of [[0,0],[0,Math.PI/2]]) b.at(0,0,0,rot,()=>{ for(const z of [-0.4,0.4]){ b.add(archPanel(0.98,0.38,0.12,[{c:0,hw:0.31,spring:0.0}]),TRAV,0,Y1-0.01,z-0.06); } });
+  b.box(0.98,TOP-Y1-0.3,0.98,0,Y1+0.3,0,TRAV); b.box(1.04,0.06,1.04,0,Y1+0.3,0,'#efe3c8'); b.box(1.04,0.07,1.04,0,TOP,0,'#efe3c8'); b.roofX(1.06,0.22,1.06,0,TOP+0.07,0,ROOF);
+  for(const z of [-0.5,0.5]){ b.box(0.6,0.12,0.02,0,Y1+0.55,z,'#e3d3b0'); b.sph(0.05,0.36,Y1+0.42,z*1.02,BRONZE); b.box(0.03,Y1+0.25,0.03,0.36,0.17,z*1.08,'#cfeef6'); basin(b,0.36,0,z*1.12,0.14,0.12,0.16,MARBLE,14); }
+}
 /* ---- zakończenie akweduktu: castellum z kaskadą do basenu ---- */
 function aqEnd(b,e){
   const H0=e*LH, CH=1.92+H0, TOP=2.12+H0, TX=-0.08, FX=0.2, SP=TOP-0.42;
@@ -2477,7 +2485,7 @@ function lineGeom(key){
   else if(wp[0]==='ponsc'){ if(wp[2].includes('L')) ponsWoodCorner(b,+wp[1],parseInt(wp[2])/24,wp[2].includes('w')); else ponsCorner(b,+wp[1],parseInt(wp[2])/24,wp[2].includes('w')); }
   else if(wp[0]==='ponsL'){ const qa=+wp[2], qb=parseInt(wp[3]), w=wp[3].includes('w'), v=+wp[4]; const fn=()=>ponsWood(b,qa/24,qb/24,w,v); if(wp[1]==='x') fn(); else b.at(0,0,0,-Math.PI/2,fn); }
   else if(wp[0]==='pons'){ const qa=+wp[2], qb=parseInt(wp[3]), w=wp[3].includes('w'), st=wp[3].includes('s'); const fn=()=>ponsX(b,qa/24,qb/24,w,st); if(wp[1]==='x') fn(); else b.at(0,0,0,-Math.PI/2,fn); }
-  else if(wp[0]==='aqe'){ const m=key.match(/^aqe-([EWNS])(?:\+(\d+))?$/); const th={W:0,E:Math.PI,N:-Math.PI/2,S:Math.PI/2}[m[1]]; b.at(0,0,0,th,()=>aqEnd(b,+(m[2]||0))); }
+  else if(wp[0]==='aqe'){ const m=key.match(/^aqe-([EWNS])(?:\+(\d+))?(r)?$/); const th={W:0,E:Math.PI,N:-Math.PI/2,S:Math.PI/2}[m[1]]; b.at(0,0,0,th,()=>m[3]?aqEndRoad(b,+(m[2]||0)):aqEnd(b,+(m[2]||0))); }
   else if(key==='aq-x') aqX(b); else if(key==='aq-z') rotZ(aqX);
   else if(key.startsWith('aqp-')){ const m=+key.slice(4);
     b.box(0.5,1.92,0.42,0,0,0,TRAV); b.box(0.54,0.16,0.46,0,1.92,0,'#efe3c8');
@@ -2736,11 +2744,12 @@ const TRSPEC={trunk:[new THREE.CylinderGeometry(0.035,0.045,1,5).translate(0,0.5
   pine:[new THREE.SphereGeometry(0.3,8,5).scale(1,0.45,1),'#6a9a4a',3],rock:[new THREE.DodecahedronGeometry(0.12,0),'#c2b49c',1],olive:[new THREE.SphereGeometry(0.19,7,5),'#9bb07a',3],bush:[new THREE.SphereGeometry(0.12,6,4),'#86b85e',1],
   oak:[new THREE.IcosahedronGeometry(0.27,1).scale(1,0.82,1),'#557f3a',3],
   palm:[mergeGeometries([...Array(7)].map((_,k)=>new THREE.BoxGeometry(0.34,0.012,0.07).translate(0.17,0,0).rotateZ(-0.35-(k%2)*0.2).rotateY(k/7*Math.PI*2)).concat([new THREE.SphereGeometry(0.035,5,4)])),'#5f9a3a',2]};
-const TR={}; let tCap=0; let landM=null, softM=null, softMat=null, cliffM=null, capM=null, stairM=null, cliffCell=[], capCell=[];
+const TR={}; let tCap=0; let landM=null, softM=null, softMat=null, wallM=null, cliffM=null, capM=null, stairM=null, cliffCell=[], capCell=[];
 function stairGeo(){ const b=new B(); const n=4; for(let k=0;k<n;k++){ b.box(0.9,LH*(k+1)/n,0.5-k*0.125,0,0,0.25+k*0.0625,'#d8ccb4'); for(const sx of [-1,1]){ b.box(0.06,LH*(k+1)/n+0.03,0.125,sx*0.45,0,k*0.125+0.0625,'#efe7d8'); b.box(0.075,0.02,0.135,sx*0.45,LH*(k+1)/n+0.03,k*0.125+0.0625,'#f6f0e4'); } } return b.geom(); }
 function makeHillMeshes(cap){
-  for(const m of [cliffM,capM,stairM]) if(m){ scene.remove(m); m.dispose(); }
+  for(const m of [cliffM,capM,stairM,wallM]) if(m){ scene.remove(m); m.dispose(); }
   const cg=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0); { const pp=cg.attributes.position; for(let v=0;v<pp.count;v++) if(pp.getY(v)<0.5){ pp.setX(v,pp.getX(v)*1.42); pp.setZ(v,pp.getZ(v)*1.42); } cg.computeVertexNormals(); }
+  wallM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,0.5,0),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.95,flatShading:true}),cap*2); wallM.count=0; wallM.frustumCulled=false; wallM.castShadow=wallM.receiveShadow=true; wallM.setColorAt(0,new THREE.Color(1,1,1)); scene.add(wallM);
   cliffM=new THREE.InstancedMesh(cg,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:1,flatShading:true}),cap*2); cliffM.count=0; cliffM.frustumCulled=false; cliffM.castShadow=cliffM.receiveShadow=true; cliffM.setColorAt(0,new THREE.Color(1,1,1)); scene.add(cliffM);
   capM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,-0.5,0),grassify(new THREE.MeshStandardMaterial({color:'#9ccb68',roughness:0.95})),cap); capM.count=0; capM.frustumCulled=false; capM.castShadow=capM.receiveShadow=true; scene.add(capM);
   if(landM){ scene.remove(landM); landM.geometry.dispose(); }
@@ -3222,7 +3231,7 @@ function rebuildTerrain(){
   const n={}; for(const k in T) n[k]=0; for(const k in TR) n[k]=0;
   let hb=0; const si=(m,k,x,y,z,a1,a2,a3,r)=>setInst(m,k,x,y+hb,z,a1,a2,a3,r);
   const tile=(k,x,z,y0,h)=>si(T[k],n[k]++,x,y0+h/2,z,1,h,1);
-  let nc=0, ncap=0, nst=0; const GRASSY=[0.9,0.86,0.94].map(f=>'#'+new THREE.Color(BIO().grass).multiplyScalar(f).getHexString()), ROCKY=['#cfb189','#c2a27a','#d6bb94'];
+  let nc=0, ncap=0, nst=0, nw=0; const WALLC=['#cdbb98','#c4b08c','#d4c3a2']; const GRASSY=[0.9,0.86,0.94].map(f=>'#'+new THREE.Color(BIO().grass).multiplyScalar(f).getHexString()), ROCKY=['#cfb189','#c2a27a','#d6bb94'];
   const SP=[], SC=[], sCol=new THREE.Color(), _sc=new THREE.Color();
   // nurt: dla każdej rzeki (spójnej wody dotykającej brzegu mapy) liczymy odległość od źródła – woda płynie w stronę rosnącej odległości
   const isW=(i,j)=>inb(i,j)&&terrain[I(i,j)]===2, fd=new Int32Array(N*N).fill(-1), comp=new Int32Array(N*N).fill(-1);
@@ -3265,7 +3274,9 @@ function rebuildTerrain(){
     }
     const tierB=bld[id]&&buildings.get(bld[id])?.type==='tier';
     let lo=h; if(h&&!sm&&!tierB&&!shore){ for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; lo=Math.min(lo,inb(ni,nj)?hgt[I(ni,nj)]:0); }
-      for(let L=lo;L<h-0;L++){ if(nc>=cliffM.instanceMatrix.count) break; cliffCell[nc]=id; setInst(cliffM,nc,x,L*LH,z,1,L===h-1?LH-0.07:LH,1); _C.set((hash2(i,j,91+L)<0.3?ROCKY:GRASSY)[(L+i+j)%3]); cliffM.setColorAt(nc,_C); nc++; }
+      let soft=!!occ; for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(!inb(ni,nj)) continue; const nid=I(ni,nj); if(hgt[nid]<h&&(isSmooth(nid)||bld[nid]||road[nid]||line[nid]||terrain[nid]===2)) soft=true; }
+      for(let L=lo;L<h-0;L++){ if(soft){ if(nw>=wallM.instanceMatrix.count) break; setInst(wallM,nw,x,L*LH,z,1,LH,1); _C.set(occ?WALLC[(L+i+j)%3]:(hash2(i,j,91+L)<0.4?ROCKY:GRASSY)[(L+i+j)%3]); wallM.setColorAt(nw,_C); nw++; continue; }
+        if(nc>=cliffM.instanceMatrix.count) break; cliffCell[nc]=id; setInst(cliffM,nc,x,L*LH,z,1,L===h-1?LH-0.07:LH,1); _C.set((hash2(i,j,91+L)<0.3?ROCKY:GRASSY)[(L+i+j)%3]); cliffM.setColorAt(nc,_C); nc++; }
       capCell[ncap]=id; setInst(capM,ncap++,x,hb+0.001,z,1,lo<h?0.075:0.02,1); }
     if(r&&line[id]!==4) for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(!inb(ni,nj)) continue; const nid=I(ni,nj); if(road[nid]&&line[nid]!==4&&hgt[nid]===h+1) setInst(stairM,nst++,x,hb,z,(road[id]===2&&road[nid]===2)?1:0.72,1,1,Math.atan2(di,dj)); }
     if(t===1&&!softDrawn) tile('plot',x,z,0,0.02);
@@ -3350,6 +3361,7 @@ function rebuildTerrain(){
   }
   riverBed(isW,shoreC,sv,n);
   { const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(SP,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(SC,3)); g.computeVertexNormals(); softM.geometry.dispose(); softM.geometry=g; }
+  wallM.count=nw; wallM.instanceMatrix.needsUpdate=true; if(wallM.instanceColor) wallM.instanceColor.needsUpdate=true;
   cliffM.count=nc; capM.count=ncap; stairM.count=nst; for(const m of [cliffM,capM,stairM]) m.instanceMatrix.needsUpdate=true; if(cliffM.instanceColor) cliffM.instanceColor.needsUpdate=true;
   for(const k in T){ T[k].count=Math.min(n[k],T[k].instanceMatrix.count); T[k].instanceMatrix.needsUpdate=true; }
   for(const k in TR){ TR[k].count=Math.min(n[k],TR[k].instanceMatrix.count); TR[k].instanceMatrix.needsUpdate=true; }
@@ -3421,7 +3433,7 @@ function lineKey(i,j){
   }
   const dry=aqWet.length===N*N&&!aqWet[I(i,j)]?'-d':'';
   const lid=I(i,j), ex=aqLvl.length===N*N?Math.max(0,aqLvl[lid]-hgt[lid]):0, up=ex?'+'+ex:'';
-  if(mask&&(mask&(mask-1))===0&&i>0&&j>0&&i<N-1&&j<N-1) return 'aqe-'+(nE?'E':nW?'W':nN?'N':'S')+up+dry;
+  if(mask&&(mask&(mask-1))===0&&i>0&&j>0&&i<N-1&&j<N-1) return 'aqe-'+(nE?'E':nW?'W':nN?'N':'S')+up+(road[lid]?'r':'')+dry;
   if(hx&&hz) return 'aqp-'+((nE?1:0)+(nW?2:0)+(nN?4:0)+(nS?8:0))+up+dry;
   const aw=aqWalled(i,j); return 'aq-'+(hz?'z':'x')+up+dry+(aw?'W'+(aw===1?'x':'z')+(wallSide(i,j,aw===1?'x':'z')||''):'');
 }
