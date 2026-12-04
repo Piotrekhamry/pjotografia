@@ -64,11 +64,12 @@ body.photo #photoBar{display:flex}
   .mtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px 14px 10px;position:sticky;top:0;z-index:2;background:inherit}
   .mtab{border:0;border-radius:12px;background:#f3e3c3;padding:7px 2px;font-weight:700;font-size:11.5px;color:#5a4630;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.mtab span{font-size:18px}.mtab.on{background:var(--terra);color:#fff}
   .chopinRow{display:flex;align-items:center;gap:8px;margin:-2px 0 2px 34px;font-size:13px;color:#6b5236}.chopinRow span{flex:1}.chNext{border:0;background:#f3e3c3;border-radius:10px;padding:4px 10px;font-size:14px;cursor:pointer}.chCredit{margin:0 0 6px 34px;font-size:11px;color:#9a8466}
-#unitBar{position:fixed;left:50%;bottom:calc(var(--dockh) + 24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);width:min(640px,calc(100vw - 20px));background:var(--panel);border-radius:18px;box-shadow:var(--shadow);padding:10px 12px;z-index:12;opacity:0;pointer-events:none;transition:all .25s}
+#unitBar{position:fixed;left:50%;bottom:calc(var(--dockh) + 18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);width:max-content;max-width:calc(100vw - 20px);background:var(--panel);border-radius:16px;box-shadow:var(--shadow);padding:7px 9px;z-index:12;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 #unitBar.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
-#unitBar .uh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}#unitBar .uh b{font-family:Cinzel,serif;color:var(--terra2)}#unitBar .uh span{font-size:12px;color:#7a6650;flex:1}
-#unitBar .ux{border:0;background:none;font-size:20px;cursor:pointer;color:#7a6650}
-#unitBar .uhb{border:0;background:#f3e3c3;border-radius:10px;font-size:16px;padding:2px 8px;cursor:pointer}
+#unitBar .uh{display:flex;align-items:center;gap:8px;min-width:260px}#unitBar .uh b{font-family:Cinzel,serif;color:var(--terra2);font-size:14px;white-space:nowrap}#unitBar .uh span{font-size:11.5px;color:#7a6650;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+#unitBar .ux{border:0;background:none;font-size:19px;cursor:pointer;color:#7a6650;padding:0 4px}
+#unitBar .umin{border:0;background:#f3e3c3;border-radius:9px;font-size:13px;padding:3px 9px;cursor:pointer;color:#5a4630}
+#unitBar .ut{display:flex;gap:4px;margin:6px 0 5px}#unitBar .ut button{border:0;border-radius:9px;background:transparent;padding:4px 9px;font-size:12px;font-weight:800;color:#8a7258;cursor:pointer}#unitBar .ut button.on{background:#f3e3c3;color:var(--terra2)}
 #handbook{position:fixed;left:12px;top:70px;width:min(300px,calc(100vw - 24px));max-height:calc(100vh - var(--dockh) - 120px);overflow:auto;background:var(--panel);border-radius:18px;box-shadow:var(--shadow);padding:10px 12px;z-index:13;opacity:0;pointer-events:none;transform:translateX(-14px);transition:all .25s}
 #handbook.show{opacity:1;pointer-events:auto;transform:none}
 #handbook .hh{display:flex;align-items:center;justify-content:space-between}#handbook .hh b{font-family:Cinzel,serif;color:var(--terra2)}#handbook .ux{border:0;background:none;font-size:20px;cursor:pointer;color:#7a6650}
@@ -76,7 +77,7 @@ body.photo #photoBar{display:flex}
 #handbook .hr{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:12px;cursor:pointer;margin-bottom:4px;background:#fbf5ea}#handbook .hr.on{background:#f6dcc3;box-shadow:inset 0 0 0 2px var(--terra)}
 #handbook .hc{font-size:18px;color:var(--terra)}#handbook .hi{font-size:20px}#handbook .hn{flex:1;display:flex;flex-direction:column;font-size:13px}#handbook .hn em{font-style:normal;font-size:11px;color:#7a6650}#handbook .hf{border:0;background:none;font-size:16px;cursor:pointer}
 body.photo #handbook{display:none!important}
-#unitBar .ub{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#unitBar .ub button{border:0;border-radius:12px;background:#f3e3c3;padding:6px 2px;font-size:11px;font-weight:700;color:#5a4630;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}#unitBar .ub button span{font-size:18px}#unitBar .ub button.on{background:var(--terra);color:#fff}
+#unitBar .ub{display:flex;gap:6px;flex-wrap:wrap}#unitBar .ub button{border:0;border-radius:11px;background:#f3e3c3;padding:7px 11px;font-size:12.5px;font-weight:700;color:#5a4630;cursor:pointer;display:flex;align-items:center;gap:6px}#unitBar .ub button span{font-size:16px}#unitBar .ub button.on{background:var(--terra);color:#fff}
 #laurelPop{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(122px + env(safe-area-inset-top));width:min(270px,calc(100vw - 28px));transform:translateX(calc(100% + 40px));opacity:0;pointer-events:none;z-index:46;background:radial-gradient(circle at 20% 20%,#fffaf0,#f3e3c3);border-radius:18px;box-shadow:0 14px 40px rgba(90,60,20,.3);padding:12px 16px 14px 70px;text-align:left;border-left:5px solid var(--terra);transition:transform .45s cubic-bezier(.2,1.2,.4,1),opacity .3s}
 #laurelPop.show{opacity:1;transform:translateX(0)}
 #laurelPop .lp-ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:42px;line-height:1}#laurelPop .lp-t{font-family:Cinzel,serif;font-weight:700;font-size:17px;color:var(--terra2)}
@@ -4094,7 +4095,7 @@ const _AE=new THREE.Euler(0,0,0,'YXZ');
 function parent(x,y,z,ry,s=1,tilt=0){ _AP.set(x,y+hY(x,z),z); if(tilt){ _AE.set(tilt,ry,0,'YXZ'); _AQ.setFromEuler(_AE); } else _AQ.setFromAxisAngle(_Y,ry); _AS.set(s,s,s); _PM.compose(_AP,_AQ,_AS); }
 function put(name,col,off){ const m=PP[name]; const k=cnt[name]++; if(off){ _LM.copy(_PM).multiply(off); m.setMatrixAt(k,_LM); } else m.setMatrixAt(k,_PM); if(col){ _C.set(col); m.setColorAt(k,_C); } }
 const offW1=new THREE.Matrix4().makeTranslation(0.115,0.06,-0.08), offW2=new THREE.Matrix4().makeTranslation(-0.115,0.06,-0.08);
-const offH1=new THREE.Matrix4().makeTranslation(0.035,0,0.17), offH2=new THREE.Matrix4().makeTranslation(-0.035,0,0.17);
+const offH1=new THREE.Matrix4().makeTranslation(0.034,-0.04,0.2), offH2=new THREE.Matrix4().makeTranslation(-0.034,-0.04,0.2);
 const offDrv=new THREE.Matrix4().makeTranslation(0,0.06,0.0), offCh=new THREE.Matrix4().makeTranslation(0,0.03,-0.04);
 const _lq=new THREE.Quaternion(), _lp=new THREE.Vector3(), _lo=new THREE.Matrix4(), _one=new THREE.Vector3(1,1,1), _X=new THREE.Vector3(1,0,0);
 function limb(name,col,x,y,ang){ _lp.set(x,y,0); _lq.setFromAxisAngle(_X,ang); _lo.compose(_lp,_lq,_one); put(name,col,_lo); }
@@ -4238,7 +4239,7 @@ function updateAgents(dt,time){
     const th=b.rot*Math.PI/2, c=Math.cos(th), s=Math.sin(th), cx=b.mesh.position.x, cz=b.mesh.position.z;
     st.forEach((ch,k)=>{ if(cnt.chariot>=HCAP) return; if(!racing) ch.v=1.45+Math.sin(time*0.6+k*1.7)*0.3; if(peopleOn) ch.s+=ch.v*dt;
       const [lx,lz,h]=trackPos(ch.s,ch.R); const X=cx+lx*c+lz*s, Z=cz-lx*s+lz*c;
-      parent(X,0.05,Z,h+th,1); put('chariot',TEAMS[k]); put('horse','#6b4a35',offH1); put('horse','#4e3628',offH2);
+      parent(X,0.05,Z,h+th,1); put('chariot',TEAMS[k]); drawHorseOff('#6b4a35',offH1,time*16+k,2,time,k); drawHorseOff('#4e3628',offH2,time*16+k+0.5,2,time,k+5);
       _LM.copy(_PM).multiply(offDrv); _AP.setFromMatrixPosition(_LM); person(_AP.x,_AP.y-0.04,_AP.z,h+th,0.9,TEAMS[k],SKINS[k],0,null,false,0); });
   }
   for(const k in PP){ const m=PP[k]; m.count=cnt[k]; m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; }
@@ -5598,7 +5599,7 @@ function triumphPos(d){ const t=triumph; d=clamp(d,0,t.len); let k=1; while(k<t.
 function triumphStep(dt,time){
   if(!triumph) return; const t=triumph; t.s+=dt*0.75; if(Math.random()<dt*0.15) cheer(1.2);
   for(const m of t.M){ const d=t.s-m.off; if(d<0) continue; const p=triumphPos(d), ox=Math.cos(p.ry)*m.side*0.13, oz=-Math.sin(p.ry)*m.side*0.13;
-    if(m.kind==='quadriga'){ parent(p.x,p.y+0.02,p.z,p.ry,1.15); if(cnt.chariot<HCAP){ put('chariot','#d9b24c'); put('horse','#f4f0e6',offH1); put('horse','#f4f0e6',offH2); }
+    if(m.kind==='quadriga'){ parent(p.x,p.y+0.02,p.z,p.ry,1.15); if(cnt.chariot<HCAP){ put('chariot','#d9b24c'); drawHorseOff('#f4f0e6',offH1,time*7,1,time,1); drawHorseOff('#f4f0e6',offH2,time*7+Math.PI,1,time,2); }
       _LM.copy(_PM).multiply(offDrv); _AP.setFromMatrixPosition(_LM); person(_AP.x,_AP.y,_AP.z,p.ry,1.0,'#7a3b6e','#c58c62',0,GOLD,false,0); petalsAt={x:p.x,z:p.z}; petalsUntil=performance.now()+500; }
     else person(p.x+ox,p.y,p.z+oz,p.ry,1.0,m.col,SKINS[(Math.round(m.off*10))%5],time*6,m.kind==='spoils'?GOLD:(m.kind==='tuba'?'#d9b24c':null),m.kind==='soldier'?true:(m.kind==='praet'?PRAET:false),1,0,m.kind==='tuba'?0.9:0); }
   if(t.s-t.tail>t.len){ triumph=null; follow=null; markEvent('triumph'); toast('Io triumphe! Pochód dotarł na miejsce 🌿'); showInfo('triumph'); }
@@ -5971,8 +5972,35 @@ PP.signum=pool(mergeT([[new THREE.CylinderGeometry(0.006,0.006,0.56,5).translate
 PP.bow=pool(mergeT([[new THREE.TorusGeometry(0.075,0.004,4,10,Math.PI*0.85).rotateZ(Math.PI/2-Math.PI*0.425).rotateY(Math.PI/2).translate(-0.065,0.19,0.03),[0.55,0.4,0.3]],[new THREE.BoxGeometry(0.03,0.09,0.03).translate(0.02,0.17,-0.045),[0.6,0.45,0.3]]]),60);
 PP.tshield=pool(mergeT([[new THREE.BoxGeometry(0.135,0.014,0.17).translate(0,0.335,0),[1]],[new THREE.SphereGeometry(0.014,6,3).translate(0,0.345,0),[1.6,1.4,0.6]]]),160);
 PP.fshield=pool(mergeT([[new THREE.BoxGeometry(0.12,0.17,0.016).translate(0,0.13,0.07),[1]],[new THREE.SphereGeometry(0.014,6,3).translate(0,0.13,0.08),[1.6,1.4,0.6]]]),160);
-PP.mount=pool(mergeT([[new THREE.BoxGeometry(0.08,0.085,0.24).translate(0,0.17,0),[1]],[new THREE.BoxGeometry(0.05,0.1,0.06).rotateX(-0.5).translate(0,0.25,0.12),[1]],[new THREE.BoxGeometry(0.045,0.05,0.1).translate(0,0.29,0.17),[1]],
-  ...[[0.03,0.08],[-0.03,0.08],[0.03,-0.09],[-0.03,-0.09]].map(([x,z])=>[new THREE.BoxGeometry(0.024,0.135,0.024).translate(x,0.068,z),[0.85]]),[new THREE.BoxGeometry(0.02,0.09,0.02).rotateX(0.4).translate(0,0.16,-0.14),[0.5]],[new THREE.BoxGeometry(0.085,0.02,0.1).translate(0,0.215,-0.01),[0.6,0.2,0.2]]]),24);
+// koń: tułów z piersią i zadem, osobno szyja z głową (kiwa się i skubie trawę), ogon (macha) i cztery nogi chodzące kłusem po przekątnej
+const HORSE_N=24+HCAP*2;
+PP.mount=pool(mergeT([[new THREE.CylinderGeometry(0.043,0.043,0.19,9).rotateX(Math.PI/2).scale(0.92,1,1).translate(0,0.178,0),[1]],
+  [new THREE.SphereGeometry(0.047,9,7).scale(0.92,1,1).translate(0,0.18,0.092),[1]],[new THREE.SphereGeometry(0.05,9,7).scale(0.95,1,1).translate(0,0.185,-0.09),[1]],
+  [new THREE.BoxGeometry(0.096,0.01,0.1).translate(0,0.222,-0.005),[0.75,0.22,0.2]],[new THREE.BoxGeometry(0.07,0.018,0.065).translate(0,0.232,-0.005),[0.42,0.3,0.2]],
+  [new THREE.BoxGeometry(0.004,0.06,0.004).translate(0.05,0.19,0.0),[0.3]],[new THREE.BoxGeometry(0.004,0.06,0.004).translate(-0.05,0.19,0.0),[0.3]]]),HORSE_N);
+PP.mhead=pool(mergeT([[new THREE.CylinderGeometry(0.024,0.04,0.135,8).translate(0,0.0675,0).rotateX(0.55),[1]],
+  [new THREE.BoxGeometry(0.012,0.13,0.022).translate(0,0.07,-0.024).rotateX(0.55),[0.32]],
+  [new THREE.CylinderGeometry(0.025,0.015,0.105,7).translate(0,-0.0525,0).rotateX(-0.9).translate(0,0.115,0.078),[1]],
+  [new THREE.SphereGeometry(0.026,7,5).scale(0.85,1,1.15).translate(0,0.1,0.085),[1]],
+  [new THREE.SphereGeometry(0.017,7,5).scale(1,0.85,1.1).translate(0,0.05,0.16),[0.55]],
+  [new THREE.ConeGeometry(0.008,0.032,4).translate(0.012,0.138,0.066),[0.9]],[new THREE.ConeGeometry(0.008,0.032,4).translate(-0.012,0.138,0.066),[0.9]],
+  [new THREE.BoxGeometry(0.02,0.012,0.012).translate(0,0.125,0.09),[0.3]],
+  [new THREE.BoxGeometry(0.052,0.006,0.006).translate(0,0.098,0.1),[0.12]],[new THREE.BoxGeometry(0.004,0.004,0.06).translate(0.026,0.085,0.12).rotateX(0.2),[0.5,0.2,0.15]],[new THREE.BoxGeometry(0.004,0.004,0.06).translate(-0.026,0.085,0.12).rotateX(0.2),[0.5,0.2,0.15]]]),HORSE_N);
+PP.mtail=pool(mergeT([[new THREE.CylinderGeometry(0.012,0.022,0.13,6).translate(0,-0.065,0).rotateX(0.3),[0.35]]]),HORSE_N);
+PP.mleg=pool(mergeT([[new THREE.CylinderGeometry(0.017,0.012,0.085,6).translate(0,-0.042,0),[1]],[new THREE.SphereGeometry(0.012,5,4).translate(0,-0.088,0),[0.95]],
+  [new THREE.CylinderGeometry(0.009,0.009,0.06,5).translate(0,-0.12,0),[0.92]],[new THREE.CylinderGeometry(0.012,0.014,0.018,6).translate(0,-0.153,0),[0.25]]]),HORSE_N*4);
+const _HE=new THREE.Euler(0,0,0,'YXZ'), _HB=new THREE.Matrix4(), _HS=new THREE.Matrix4();
+function hpart(name,col,px,py,pz,ax,ay=0){ _lp.set(px,py,pz); _HE.set(ax,ay,0,'YXZ'); _lq.setFromEuler(_HE); _lo.compose(_lp,_lq,_one); put(name,col,_lo); }
+// rysuje konia w bieżącym _PM (rodzic); ph – faza chodu, gait 0 stoi, 1 stępa/kłus, 2 galop; graze 0..1 – głowa w dół
+function drawHorse(col,ph,gait,graze,time,k){ if(cnt.mount>=HORSE_N) return; put('mount',col);
+  const sw=gait===2?0.75:gait?0.5:0, a=Math.sin(ph), b2=Math.sin(ph+(gait===2?0.6:0));
+  const legs=[[0.03,0.163,0.088,a],[-0.03,0.163,0.088,gait===2?Math.sin(ph+0.35):-a],[0.03,0.163,-0.092,gait===2?-b2:-a],[-0.03,0.163,-0.092,gait===2?-Math.sin(ph+0.95):a]];
+  for(const [x,y,z,v] of legs) hpart('mleg',col,x,y,z,v*sw);
+  const nod=gait?Math.sin(ph*2)*(gait===2?0.14:0.07)-0.05:Math.sin(time*0.7+k)*0.04;
+  hpart('mhead',col,0,0.2,0.105,graze*1.15+nod);
+  hpart('mtail',col,0,0.2,-0.138,gait?0.25+Math.sin(ph*2)*0.1:Math.sin(time*0.9+k*1.7)*0.06,Math.sin(time*(gait?3:1.6)+k)*(gait?0.15:0.35)); }
+// koń doczepiony do rydwanu – przesunięcie off i skala 0.66 względem rodzica
+function drawHorseOff(col,off,ph,gait,time,k){ _HB.copy(_PM); _HS.makeScale(0.66,0.66,0.66); _PM.multiply(off).multiply(_HS); drawHorse(col,ph,gait,0,time,k); _PM.copy(_HB); }
 if(gfxLevel===0) for(const k in PP) PP[k].castShadow=false;
 const offSideL=new THREE.Matrix4().makeRotationY(-Math.PI/2), offSideR=new THREE.Matrix4().makeRotationY(Math.PI/2);
 const offCrestX=new THREE.Matrix4().makeRotationY(Math.PI/2).premultiply(new THREE.Matrix4().makeScale(1.4,1.25,1.4));
@@ -6132,17 +6160,28 @@ function camTap(c,e){ if(e&&unitTap(e)) return; if(selUnits.length&&c&&c.inside)
     selUnits.forEach((u,k)=>{ u.restAt=null; if(u.order!=='testudo'&&u.order!=='patrol') u.order='move'; removeUnitFire(u); const [ox,oz]=OFF[k%OFF.length]; orderMove(u,c.i+ox*(k>8?2:1),c.j+oz*(k>8?2:1),k>0); }); renderUnitBar(); renderHandbook(); return; } tapInfo(c); }
 const unitBar=document.createElement('div'); unitBar.id='unitBar'; document.body.appendChild(unitBar);
 const ORD={move:'w marszu',stand:'czeka na rozkazy',testudo:'w żółwiu (testudo)',patrol:'patroluje ulice',guard:'na warcie',drill:'ćwiczy',rest:'odpoczywa w obozie',home:'wraca do koszar'};
-function renderUnitBar(){ const u=selUnit; if(!u){ unitBar.classList.remove('show'); selRing.visible=false; return; } const many=selUnits.length>1;
+let ubTab='ruch', ubMin=false, ubLast=null;
+const UB_TABS=[['ruch','🚩','Ruch'],['szyk','🛡️','Szyk'],['oboz','🔥','Obóz'],['wiecej','⋯','Więcej']];
+function renderUnitBar(){ const u=selUnit; if(!u){ unitBar.classList.remove('show'); selRing.visible=false; ubLast=null; return; } const many=selUnits.length>1;
+  // nowy wybór oddziału chowa szufladę budowania, żeby odsłonić mapę
+  const key=selUnits.map(x=>x.id).join(','); if(key!==ubLast){ ubLast=key; if(itemsOpen){ itemsOpen=false; renderCats(); renderItems(); } }
   const B=(k,ic,lab,on)=>`<button data-o="${k}" class="${on?'on':''}" title="${lab}"><span>${ic}</span>${lab}</button>`;
-  unitBar.innerHTML=`<div class="uh"><b>${many?`⚔️ ${selUnits.length} oddziały`:`${u.T.icon} ${unitName(u)}`}</b><span>${many?selUnits.map(x=>x.T.icon).join(' ')+' · rozkaz dla wszystkich':`${u.T.name} · ${u.T.n} żołnierzy + centurion i signifer · ${ORD[u.order]||''}`}</span><button class="uhb" data-o="book" title="Podręcznik dowódcy">📜</button><button class="ux" data-o="close">×</button></div>
-  <div class="ub">${B('go','🚩','Idź tu',false)}${B('testudo','🐢','Testudo',u.order==='testudo')}${B('guard','🛡️','Warta',u.order==='guard')}${B('patrol','👣','Patrol',u.order==='patrol')}${B('drill','⚔️','Ćwiczenia',u.order==='drill')}${B('rest','🔥','Postój',u.order==='rest')}${B('ave','✋','Ave!',false)}${B('form','↔️',u.form==='line'?'Blok':'Linia',false)}${B('home','🏕️','Do koszar',u.order==='home')}${B('disband','✖️','Rozwiąż',false)}</div>`;
-  unitBar.querySelectorAll('button').forEach(bt=>bt.onclick=ev=>{ ev.stopPropagation(); const o=bt.dataset.o; if(o==='close') selectUnit(null); else if(o==='book') openHandbook(); else if(o==='go') toast(many?'🚩 Stuknij miejsce na mapie – zaznaczone oddziały tam pomaszerują':'🚩 Stuknij miejsce na mapie – oddział tam pomaszeruje'); else setOrderAll(o); });
+  const ord={ ruch:B('go','🚩','Idź tu',false)+B('patrol','👣','Patrol',u.order==='patrol')+B('form','↔️',u.form==='line'?'Blok':'Linia',false)+B('home','🏕️','Do koszar',u.order==='home'),
+    szyk:B('testudo','🐢','Testudo',u.order==='testudo')+B('guard','🛡️','Warta',u.order==='guard')+B('drill','⚔️','Ćwiczenia',u.order==='drill'),
+    oboz:B('rest','🔥','Postój',u.order==='rest')+B('ave','✋','Ave!',false),
+    wiecej:B('book','📜','Podręcznik',hbOpen)+B('disband','✖️','Rozwiąż',false) };
+  const title=many?`⚔️ ${selUnits.length} oddziały`:`${u.T.icon} ${unitName(u)}`, sub=many?'rozkaz dla wszystkich':(ORD[u.order]||'');
+  unitBar.classList.toggle('min',ubMin);
+  unitBar.innerHTML=`<div class="uh"><b>${title}</b><span>${sub}</span><button class="umin" data-o="min" title="${ubMin?'Rozwiń rozkazy':'Zwiń'}">${ubMin?'▴':'▾'}</button><button class="ux" data-o="close" title="Odznacz">×</button></div>`+
+    (ubMin?'':`<div class="ut">${UB_TABS.map(([k,ic,l])=>`<button data-t="${k}" class="${ubTab===k?'on':''}">${ic} ${l}</button>`).join('')}</div><div class="ub">${ord[ubTab]}</div>`);
+  unitBar.querySelectorAll('[data-t]').forEach(bt=>bt.onclick=ev=>{ ev.stopPropagation(); ubTab=bt.dataset.t; renderUnitBar(); sfx('tick'); });
+  unitBar.querySelectorAll('[data-o]').forEach(bt=>bt.onclick=ev=>{ ev.stopPropagation(); const o=bt.dataset.o; if(o==='close') selectUnit(null); else if(o==='min'){ ubMin=!ubMin; renderUnitBar(); } else if(o==='book'){ openHandbook(); renderUnitBar(); } else if(o==='go') toast(many?'🚩 Stuknij miejsce na mapie – zaznaczone oddziały tam pomaszerują':'🚩 Stuknij miejsce na mapie – oddział tam pomaszeruje'); else setOrderAll(o); });
   unitBar.classList.add('show'); }
 // --- symulacja i rysowanie
 function unitsStep(dt,time){ if(destT>0){ destT-=dt; if(destT<=0) destFlag.visible=false; }
   for(const u of units){ u.t+=dt; if(u.aveT>0) u.aveT-=dt;
     const T=u.T, slow=u.order==='testudo'?0.45:1;
-    if(u.path&&u.pi>=u.path.length){ u.path=null; if(u.order==='move') u.order='stand'; if(u.order==='home'){ disband(u); continue; } }
+    if(u.path&&u.pi>=u.path.length){ u.path=null; if(u.order==='move') u.order='stand'; if(u.order==='home'){ disband(u); continue; } if(u.restAt){ beginRest(u,u.restAt[0],u.restAt[1]); u.restAt=null; renderHandbook(); } }
     if(u.path){ const p=u.path[u.pi]; const dx=p[0]-u.cx, dz=p[1]-u.cz, d=Math.hypot(dx,dz), st=T.speed*slow*dt;
       if(d<=st){ u.cx=p[0]; u.cz=p[1]; u.pi++; if(u.pi>=u.path.length){ u.path=null; if(u.order==='patrol'){ setTimeout(()=>{ if(units.includes(u)&&u.order==='patrol') patrolNext(u); },1500+Math.random()*2500); } else if(u.order==='home'){ disband(u); toast('Oddział wrócił do koszar'); continue; } else if(u.order==='move') u.order='stand'; u.form=u.order==='testudo'?'block':(u.form==='line'?'line':'block'); if(u.restAt){ beginRest(u,u.restAt[0],u.restAt[1]); u.restAt=null; renderHandbook(); } } }
       else { u.cx+=dx/d*st; u.cz+=dz/d*st; u.headT=Math.atan2(dx,dz); }
@@ -6175,14 +6214,14 @@ function drawUnits(time){
       if(ave&&!cent){ flail=1.0; }
       if(ord==='guard'&&!m.moving) ry+=Math.sin(time*0.4+m.k*1.3)*0.25*(Math.sin(time*0.13+m.k)>0.6?1:0);
       const st=test&&!cent&&!sig?{h:T.st.h,c:T.st.c,s:null,sp:false}:T.st;
-      if(T.horse&&!(ord==='rest'&&u.camp)){ const hb=m.moving?Math.abs(Math.sin(m.ph))*0.025:0; parent(m.x,hb,m.z,ry,1.05,m.moving?Math.sin(m.ph*2)*0.06:0); if(cnt.mount<24) put('mount',['#6b4a30','#4a3424','#8a6a48','#d8cfc0'][m.k&3]); person(m.x,0.1+hb,m.z,ry,0.95,cent?'#c0392b':T.body,m.skin,m.ph,null,cent?{...st,c:null}:st,0,0,flail); }
+      if(T.horse&&!(ord==='rest'&&u.camp)){ const hb=m.moving?Math.abs(Math.sin(m.ph*2))*0.014:0; parent(m.x,hb,m.z,ry,1.05,m.moving?Math.sin(m.ph*2)*0.025:0); drawHorse(['#6b4a30','#4a3424','#8a6a48','#d8cfc0'][m.k&3],m.ph,m.moving?1:0,0,time,m.k); person(m.x,0.1+hb,m.z,ry,0.95,cent?'#c0392b':T.body,m.skin,m.ph,null,cent?{...st,c:null}:st,0,0,flail); }
       else person(m.x,y,m.z,ry,cent?1.06:1,cent?'#c0392b':T.body,m.skin,m.ph,null,cent?{...st,c:null}:st,amp,tilt,flail);
       if(cent&&cnt.crest<LCAP){ put('crest',T.st.c||RED,offCrestX); }
       if(sig&&cnt.signum<24) put('signum',GOLD);
       if(T.bow&&!sig&&!cent&&cnt.bow<60) put('bow','#ffffff');
       if(test&&!cent&&!sig){ const cols=Math.min(4,T.cols), front=m.k<cols, cc=m.k%cols, sc=T.st.s||'#a9302a'; if(cnt.tshield<160) put(front?'fshield':'tshield',sc); if(!front&&cnt.fshield<150&&(cc===0||cc===cols-1)) put('fshield',sc,cc===0?offSideR:offSideL); }
     }
-    if(u.camp&&T.horse) for(const hp of u.camp.horses||[]){ if(cnt.mount>=24) break; parent(hp[0],0,hp[1],hp[2]+Math.sin(time*0.3+hp[3])*0.15,1.05,(Math.sin(time*0.4+hp[3]*2)>0.2?0.22:0)); put('mount',['#6b4a30','#4a3424','#8a6a48','#d8cfc0'][hp[3]&3]); } }
+    if(u.camp&&T.horse) for(const hp of u.camp.horses||[]){ if(cnt.mount>=HORSE_N) break; const gz=Math.max(0,Math.min(1,(Math.sin(time*0.35+hp[3]*2.1)-0.1)*2.2)); parent(hp[0],0,hp[1],hp[2]+Math.sin(time*0.13+hp[3])*0.12,1.05); drawHorse(['#6b4a30','#4a3424','#8a6a48','#d8cfc0'][hp[3]&3],0,0,gz,time,hp[3]); } }
 }
 function spawnPedsNear(b,n){
   const [fw,fd]=fpSize(DEFS[b.type],b.rot); const cells=[];
