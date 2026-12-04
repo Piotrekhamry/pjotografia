@@ -1469,7 +1469,7 @@ function arcBridgeFrom(b,s){ const [di,dj]=ARC_DIRS[s]; const h=hgt[I(b.x,b.z)];
     if(!arcGapOk(ci,cj,h)) return null; }
   return null; }
 function arcCtx(b){ const nb=[0,0,0,0], br=[0,0,0,0];
-  for(let s=0;s<4;s++){ const [di,dj]=ARC_DIRS[s]; const n=arcusAt(b.x+di,b.z+dj); if(n) nb[s]=floorsOf(n);
+  for(let s=0;s<4;s++){ const [di,dj]=ARC_DIRS[s]; const n=arcusAt(b.x+di,b.z+dj), vl=n?null:modAt(b.x+di,b.z+dj,'villa'); if(n) nb[s]=floorsOf(n); else if(vl&&!villaGarden(vl)) nb[s]=Math.min(floorsOf(b),floorsOf(vl));
     else { const q=arcBridgeFrom(b,s); if(q) br[s]=q.tier+1; } }
   const dg=[[1,1],[-1,1],[1,-1],[-1,-1]].map(([di,dj])=>{ const n=arcusAt(b.x+di,b.z+dj); return n?floorsOf(n):0; });
   return {nb,br,dg,water:terrain[I(b.x,b.z)]===2,...arcCluster(b)}; }
@@ -1518,12 +1518,12 @@ function modCtx(b){ const t=b.type, h0=hgt[I(b.x,b.z)], o={fam:[],rd:[],ct:[],ow
   ARC_DIRS.forEach(([di,dj],s)=>{ const i=b.x+di, j=b.z+dj, n=modAt(i,j,t); o.fam[s]=n?floorsOf(n):0; o.rd[s]=inb(i,j)&&road[I(i,j)]?1:0;
     const c=!n&&inb(i,j)&&courtOwn&&courtOwn.length===N*N&&courtTy[I(i,j)]===t; o.ct[s]=c?1:0; o.own[s]=0; o.gd[s]=(inb(i,j)?hgt[I(i,j)]:0)-h0; if(t==='villa'&&n) o.gn[s]=villaGarden(n)?1:0; });
   DG4.forEach(([di,dj],k)=>{ const n=modAt(b.x+di,b.z+dj,t); o.dg[k]=n?floorsOf(n):0; if(t==='villa'&&n) o.dgn[k]=villaGarden(n)?1:0; });
-  if(t==='villa') o.garden=villaGarden(b);
+  if(t==='villa'){ o.garden=villaGarden(b); o.ax=ARC_DIRS.map(([di,dj])=>{ const a=arcusAt(b.x+di,b.z+dj); return a?floorsOf(a):0; }); }
   o.courts=[]; if(courtOwn&&courtOwn.length===N*N) for(let j=Math.max(0,b.z-7);j<=Math.min(N-1,b.z+7);j++) for(let i=Math.max(0,b.x-7);i<=Math.min(N-1,b.x+7);i++) if(courtOwn[I(i,j)]===b.id) o.courts.push([i-b.x,j-b.z]);
   o.cv=modCluster(b); return o; }
 const modCache=new Map();
 function modGeomFor(b){ const c=modCtx(b), fl=floorsOf(b), v=(b.seed>>>0)%DEFS[b.type].v;
-  const key=b.type+':'+v+':'+fl+':'+[c.fam,c.rd,c.ct,c.gd,c.gn,c.dg,c.dgn].map(a=>a.join('')).join('|')+(c.garden?'g':'')+':'+c.cv.toFixed(3)+':'+c.courts.join(';')+stKey(b);
+  const key=b.type+':'+v+':'+fl+':'+[c.fam,c.rd,c.ct,c.gd,c.gn,c.dg,c.dgn].map(a=>a.join('')).join('|')+(c.garden?'g':'')+(c.ax?c.ax.join(''):'')+':'+c.cv.toFixed(3)+':'+c.courts.join(';')+stKey(b);
   if(modCache.has(key)) return modCache.get(key);
   const g=stBuild(b,()=>{ const B0=new B(); D[b.type](B0,mulberry(v*9973+typeHash(b.type)),{fl,...c}); return B0.geom(); }); if(modCache.size>3000) modCache.clear(); modCache.set(key,g); return g; }
 // pomocnicze: sąsiad w siatce 3×3 (piętra) i „członek tej samej bryły” do wspólnego dachu
@@ -1610,8 +1610,8 @@ D.porticus=(b,r,o={})=>{
 };
 // --- Willa: moduły łączą się w dom z atrium; pole otoczone skrzydłami staje się perystylem z ogrodem ---
 D.villa=(b,r,o={})=>{
-  const fam=o.fam||[0,0,0,0], rd=o.rd||[0,0,0,0], gn=o.gn||[0,0,0,0], dgn=o.dgn||[0,0,0,0], cv=o.cv??r();
-  const WC=['#f4e8d2','#f2dfbf','#efd6c4','#f3d9a4'][Math.floor(cv*4)%4], H=0.55, near=modNear(o,1);
+  const fam=o.fam||[0,0,0,0], rd=o.rd||[0,0,0,0], gn=o.gn||[0,0,0,0], dgn=o.dgn||[0,0,0,0], ct=o.ct||[0,0,0,0], ax=o.ax||[0,0,0,0], cv=o.cv??r(), fl=Math.min(2,o.fl||1);
+  const WC=['#f4e8d2','#f2dfbf','#efd6c4','#f3d9a4'][Math.floor(cv*4)%4], H1=0.55, H=fl>=2?0.98:H1, near=modNear(o,fl);
   if(o.garden){ // perystyl
     b.box(1.0,0.04,1.0,0,0,0,'#9cc46a'); b.box(0.12,0.045,1.0,0,0,0,'#e0d2b0'); b.box(1.0,0.045,0.12,0,0,0,'#e0d2b0');
     for(let s=0;s<4;s++){ if(gn[s]) continue; b.at(0,0,0,s*Math.PI/2,()=>{ b.box(1.0,0.06,0.16,0,0,0.42,STONE); for(const x of [-0.5,-0.17,0.17]) b.column(x,0.4,0.06,0.48,0.035,MARBLE);
@@ -1622,16 +1622,37 @@ D.villa=(b,r,o={})=>{
     for(const [x,z] of [[-0.28,-0.28],[0.28,-0.28],[-0.28,0.28],[0.28,0.28]]) b.sph(0.07,x,0.09,z,r()<0.5?'#e86a7a':'#f2c14e');
     return; }
   b.box(1.0,H,1.0,0,0,0,WC);
-  for(let s=0;s<4;s++){ if(fam[s]) continue; b.at(0,0,0,s*Math.PI/2,()=>{
-    b.box(1.0,0.12,0.02,0,0,0.5,'#c99a5a');
-    if(rd[s]){ b.box(0.2,0.34,0.03,0,0.04,0.505,DOOR); b.box(0.36,0.04,0.12,0,0,0.56,STONE); for(const x of [-0.14,0.14]) b.box(0.05,0.4,0.05,x,0.02,0.53,MARBLE); b.box(0.36,0.05,0.06,0,0.42,0.53,MARBLE); }
-    else for(const x of [-0.25,0.25]) b.box(0.1,0.07,0.02,x,0.36,0.505,DARK);
-    if(r()<0.2) b.cypress(r()<0.5?-0.38:0.38,0.62,0.55,0); }); }
-  modCap(b,o,1,H,shade(WC,-0.05),0.05);
-  const mem=(di,dj)=>{ if(!near(di,dj)) return false; if(!di||!dj) return !gn[sideOf(di,dj)]; return !dgn[(di===1?0:1)+(dj===1?0:2)]; };
+  for(let s=0;s<4;s++){ const f0=fam[s]; if(f0>=fl) continue; b.at(0,0,0,s*Math.PI/2,()=>{
+    if(ax[s]){ archHole(b,0,0.02,0.505,0.34,0.46,'#5b4a3d',MARBLE); if(fl>=2) b.box(1.0,0.05,0.04,0,H1,0.51,'#efe4d0'); return; } // przejście w arkady łuku
+    if(f0===0){ b.box(1.0,0.12,0.02,0,0,0.5,'#c99a5a');
+      if(rd[s]){ b.box(0.2,0.34,0.03,0,0.04,0.505,DOOR); b.box(0.36,0.04,0.12,0,0,0.56,STONE); for(const x of [-0.14,0.14]) b.box(0.05,0.4,0.05,x,0.02,0.53,MARBLE); b.box(0.36,0.05,0.06,0,0.42,0.53,MARBLE); }
+      else if(ct[s]){ // kolumnada od dziedzińca (perystyl) z daszkiem
+        b.box(0.18,0.3,0.02,0,0.04,0.505,DOOR); b.box(1.0,0.035,0.26,0,0,0.63,'#e6dcc7');
+        for(const x of [-0.36,0,0.36]) b.column(x,0.74,0.035,0.44,0.03,MARBLE); b.box(1.0,0.05,0.06,0,0.47,0.74,MARBLE); b.add(G.box,ROOF,0,0.53,0.64,-0.32,0,0,1.02,0.03,0.3); }
+      else for(const x of [-0.25,0.25]) b.box(0.1,0.07,0.02,x,0.36,0.505,DARK);
+      if(!ct[s]&&r()<0.2) b.cypress(r()<0.5?-0.38:0.38,0.62,0.55,0); }
+    if(fl>=2){ b.box(1.02,0.04,0.03,0,H1,0.505,'#efe4d0'); // gzyms między kondygnacjami
+      if(ct[s]||(r()<0.3&&!rd[s])){ b.box(0.84,0.3,0.02,0,H1+0.06,0.5,'#6f5a46'); for(const x of [-0.42,-0.14,0.14,0.42]) b.column(x,0.53,H1+0.06,0.3,0.022,MARBLE); b.box(0.88,0.1,0.06,0,H1+0.04,0.535,WC); } // loggia na piętrze
+      else for(const x of [-0.25,0.25]){ b.box(0.11,0.15,0.02,x,H1+0.13,0.505,'#5b4a3d'); b.box(0.05,0.15,0.012,x-0.085,H1+0.13,0.512,'#3f7f5a'); b.box(0.05,0.15,0.012,x+0.085,H1+0.13,0.512,'#3f7f5a'); b.box(0.15,0.02,0.05,x,H1+0.12,0.52,'#efe4d0'); } }
+  }); }
+  modCap(b,o,fl,H,shade(WC,-0.05),0.05);
+  const mem=(di,dj)=>{ if((!di||!dj)&&ax[sideOf(di,dj)]) return true; if(near(di,dj)<fl) return false; if(!di||!dj) return !gn[sideOf(di,dj)]; return !dgn[(di===1?0:1)+(dj===1?0:2)]; };
   b.add(mergedRoof(mem,0.5),ROOF,0,H+0.05,0);
   // atrium z otworem w dachu w środku dłuższego skrzydła
-  if(((fam[0]&&fam[2])||(fam[1]&&fam[3]))&&!gn.some(v=>v)&&r()<0.35){ b.box(0.36,0.03,0.36,0,H+0.17,0,'#5b4a3d'); b.box(0.3,0.03,0.3,0,0.01,0,WATERC); }
+  if(fl===1&&((fam[0]&&fam[2])||(fam[1]&&fam[3]))&&!gn.some(v=>v)&&r()<0.35){ b.box(0.36,0.03,0.36,0,H+0.17,0,'#5b4a3d'); b.box(0.3,0.03,0.3,0,0.01,0,WATERC); }
+  // dziedziniec zamknięty skrzydłami: studnia, ogródek z rabatami, drzewka owocowe, ścieżki
+  drawCourts(b,o,(k,n)=>{ b.box(0.98,0.03,0.98,0,0,0,'#9cc46a');
+    const q=((k*7+Math.floor(cv*13))%5);
+    if(k===0){ b.box(0.98,0.034,0.16,0,0,0,'#e0d2b0'); b.box(0.16,0.034,0.98,0,0,0,'#e0d2b0'); b.box(0.36,0.035,0.36,0,0,0,'#e6dcc7');
+      b.cyl(0.11,0.13,0,0.03,0,MARBLE,12); b.cyl(0.085,0.01,0,0.15,0,'#3d5f6e',12); for(const x of [-0.1,0.1]) b.box(0.025,0.26,0.025,x,0.16,0,WOOD); b.box(0.24,0.025,0.025,0,0.42,0,WOOD); b.cyl(0.02,0.04,0,0.33,0,'#7a5a3d',6); b.box(0.004,0.05,0.004,0,0.37,0,'#5b4a3d');
+      for(const [x,z,c] of [[-0.3,-0.3,'#e86a7a'],[0.3,-0.3,'#f2c14e'],[-0.3,0.3,'#b57edc'],[0.3,0.3,'#e86a7a']]) b.box(0.26,0.05,0.26,x,0.03,z,c); return; }
+    b.box(0.98,0.034,0.14,0,0,0,'#e0d2b0');
+    if(q===0){ for(const x of [-0.3,0.3]){ b.cyl(0.02,0.16,x,0.03,-0.28,WOOD,5); b.sph(0.12,x,0.26,-0.28,'#7fae55',0.85); for(let t=0;t<3;t++) b.sph(0.025,x-0.05+t*0.05,0.24,-0.18,'#e8a33a'); } b.box(0.8,0.05,0.18,0,0.03,0.3,'#e86a7a'); }
+    else if(q===1){ for(let t=0;t<4;t++) b.box(0.16,0.05,0.34,-0.36+t*0.24,0.03,-0.26,['#6f9a4a','#8bb35a','#f2c14e','#b57edc'][t]); b.box(0.36,0.04,0.1,0.1,0.1,0.3,STONE); for(const x of [-0.04,0.24]) b.box(0.05,0.1,0.08,x,0.03,0.3,STONE2); }
+    else if(q===2){ b.cypress(-0.3,-0.3,0.45,0.03); b.cypress(0.3,-0.3,0.45,0.03); b.box(0.14,0.12,0.14,0,0.03,0.3,MARBLE); b.cyl(0.035,0.18,0,0.15,0.3,MARBLE,8); b.sph(0.045,0,0.36,0.3,MARBLE); }
+    else if(q===3){ b.box(0.5,0.05,0.5,0,0.03,-0.22,'#e6dcc7'); b.box(0.42,0.02,0.42,0,0.06,-0.22,WATERC); b.cyl(0.02,0.14,0,0.06,-0.22,MARBLE,6); for(const x of [-0.35,0.35]) b.sph(0.08,x,0.1,0.3,'#86b85e'); }
+    else { for(const sx of [-1,1]) b.box(0.42,0.12,0.08,sx*0.27,0.03,-0.3,HEDGE); b.cyl(0.05,0.08,-0.2,0.03,0.3,'#b8643a',8,0.06); b.sph(0.06,-0.2,0.14,0.3,'#e86a7a'); b.cyl(0.05,0.08,0.2,0.03,0.3,'#b8643a',8,0.06); b.cypress(0.2,0.3,0.32,0.11); }
+  });
 };
 // --- Horrea: ceglane magazyny łączą się w czworobok wokół placu przeładunkowego ---
 D.horreum=(b,r,o={})=>{
@@ -1709,7 +1730,10 @@ function ponsX(b,ea,eb,water,statue){
   const top=(ea+eb)/2, L=Math.hypot(1,eb-ea), ang=Math.atan2(eb-ea,1);
   const arch=water&&Math.min(ea,eb)>0.8?{hw:0.36,sp:Math.min(ea,eb)-0.56}:null;
   b.add(ponsShape(ea-0.08,eb-0.08,arch,water?BED:0),TRAV,0,0,-0.29);
-  b.add(G.box,'#b9ad98',0,top-0.03,0,0,0,ang,L,0.07,0.62);
+  const dh=eb-ea, ns=bridgeSteps(dh);
+  if(ns){ // stromy wjazd → kamienne schody (stopnie z jaśniejszą krawędzią), balustrady biegną skośnie
+    for(let k=0;k<ns;k++){ const x0=-0.5+k/ns, yt=ea+dh*(k+0.5)/ns, hh=Math.abs(dh)/ns+0.12; b.box(1/ns+0.002,hh,0.56,x0+0.5/ns,yt-hh,0,'#b9ad98'); b.box(0.035,0.012,0.54,dh>0?x0+0.0175:x0+1/ns-0.0175,yt-0.006,0,'#e8dcc4'); } }
+  else b.add(G.box,'#b9ad98',0,top-0.03,0,0,0,ang,L,0.07,0.62);
   for(const z of [-0.3,0.3]){ b.add(G.box,TRAV,0,top+0.06,z,0,0,ang,L,0.14,0.06); b.add(G.box,'#efe4cc',0,top+0.135,z,0,0,ang,L,0.03,0.09); }
   if(water){ for(const x of [-0.5,0.5]) for(const s of [-1,1]){ b.add(G.prism,TRAV,x,BED,s*0.38,0,s>0?0:Math.PI,0,0.24,Math.min(ea,eb)*0.45-BED,0.22); b.box(0.24,0.06,0.22,x,WL-0.03,s*0.38,'#c9bb9c'); }
     if(arch){ b.add(arcRing(arch.hw,arch.hw+0.06,0.02),'#e6d6b4',0,arch.sp,0.29); b.add(arcRing(arch.hw,arch.hw+0.06,0.02),'#e6d6b4',0,arch.sp,-0.31); } }
@@ -1741,7 +1765,8 @@ function computeBridges(){
     else { brA[id]=lineAt(ai,aj)===4?(isC(ai,aj)?abs[I(ai,aj)]:(abs[id]+abs[I(ai,aj)])/2)-base(id):0; brB[id]=lineAt(bi,bj)===4?(isC(bi,bj)?abs[I(bi,bj)]:(abs[id]+abs[I(bi,bj)])/2)-base(id):0; }
     if(oldA[id]!==brA[id]||oldB[id]!==brB[id]) dirtyLines.add(id); }
 }
-function bridgeY(id,fx,fz){ const u=(brAx[id]?fz:fx)+0.5; return brA[id]+(brB[id]-brA[id])*clamp(u,0,1); }
+function bridgeSteps(dh){ return Math.abs(dh)>0.16?Math.max(3,Math.round(Math.abs(dh)/0.07)):0; }
+function bridgeY(id,fx,fz){ const u=clamp((brAx[id]?fz:fx)+0.5,0,1), a=brA[id], dh=brB[id]-a, n=bridgeSteps(dh); if(!n) return a+dh*u; return a+dh*(Math.min(n-1,Math.floor(u*n))+0.5)/n; }
 /* ---- zakończenie akweduktu: castellum z kaskadą do basenu ---- */
 function aqEnd(b,e){
   const H0=e*LH, CH=1.92+H0, TOP=2.12+H0, TX=-0.08, FX=0.2, SP=TOP-0.42;
@@ -3460,7 +3485,7 @@ const dirtyHouses=new Set();
 function markHouses(i,j){ for(let dj=-2;dj<=2;dj++) for(let di=-2;di<=2;di++){ if(Math.abs(di)+Math.abs(dj)>2) continue; const h=houseAt(i+di,j+dj); if(h) dirtyHouses.add(h.id); } }
 function processHouses(){ for(const id of dirtyHouses){ const b=buildings.get(id); if(!b) continue; const g=houseGeomFor(b); if(b.mesh.geometry!==g) b.mesh.geometry=g; } dirtyHouses.clear(); }
 
-const STACK={house:{min:1,max:6,pop:4},insula:{min:2,max:7,pop:11},arcus:{min:1,max:12,pop:0},insblock:{min:2,max:6,pop:7,start:3},horreum:{min:1,max:3,pop:0,start:2}};
+const STACK={villa:{min:1,max:2,pop:3,start:1},house:{min:1,max:6,pop:4},insula:{min:2,max:7,pop:11},arcus:{min:1,max:12,pop:0},insblock:{min:2,max:6,pop:7,start:3},horreum:{min:1,max:3,pop:0,start:2}};
 function floorsOf(b){
   if(b.fl) return b.fl; if(isMod(b.type)) return STACK[b.type]?.start||1; const v=(b.seed>>>0)%DEFS[b.type].v, r=mulberry(v*9973+typeHash(b.type));
   if(b.type==='house') return 1+Math.floor(r()*3); if(b.type==='arcus') return 1; r(); r(); return 3+Math.floor(r()*2);
@@ -4651,7 +4676,7 @@ const TOOLS=[
   {id:'l-aq',cat:'drogi',kind:'line',val:2,name:'Akwedukt',hint:'Przeciągnij, aby poprowadzić akwedukt (może iść nad drogą i wodą)'},
   {id:'b-insblock',cat:'domy',kind:'brush',type:'insblock',name:'Kwartał insul',hint:'Przeciągaj, by stawiać kamienice – sąsiednie łączą się w jeden kwartał z jednym dachem · od ulicy sklepiki, od podwórza galerie · otocz wolne pole z 3–4 stron, a powstanie podwórze ze studnią · stuknij kamienicę – piętro wyżej (do 6)'},
   {id:'b-tabrow',cat:'domy',kind:'brush',type:'tabrow',name:'Rząd sklepów',hint:'Przeciągaj wzdłuż ulicy – tabernae łączą się w ciąg pod wspólnym dachem z podcieniami, każda z innym towarem'},
-  {id:'b-villa',cat:'domy',kind:'brush',type:'villa',name:'Willa (moduły)',hint:'Dokładaj moduły – zlewają się w jedną willę z czerwonym dachem · pole otoczone skrzydłami ze wszystkich stron staje się perystylem z ogrodem i fontanną'},
+  {id:'b-villa',cat:'domy',kind:'brush',type:'villa',name:'Willa (moduły)',hint:'Dokładaj moduły – zlewają się w jedną willę z czerwonym dachem · stuknij willę – piętro wyżej · zamknij skrzydłami wolny plac, a powstanie dziedziniec ze studnią, ogródkiem i kolumnadą · łącz z łukami – wille przechodzą w arkady'},
   {id:'b-porticus',cat:'publ',kind:'brush',type:'porticus',name:'Portyk',hint:'Rysuj kolumnady – łączą się narożnikami we wspólny dach · zamknij nimi plac, a w środku powstanie dziedziniec z ogrodem (porticus)'},
   {id:'b-horreum',cat:'drogi',kind:'brush',type:'horreum',name:'Magazyny (horrea)',hint:'Ceglane magazyny łączą się w czworobok · otoczone pole staje się placem przeładunkowym ze skrzyniami i amforami · stuknij – piętro wyżej (do 3)'},
   {id:'b-tier',cat:'ogr',kind:'brush',type:'tier',name:'Tarasy ogrodowe',hint:'Najlepiej na zboczu: każdy moduł to płaski ogród z murem oporowym i balustradą; sąsiedni niższy taras dostaje schody'},
