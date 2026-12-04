@@ -433,6 +433,7 @@ class B{
     const n=g.attributes.position.count, arr=new Float32Array(n*3); _col.set(color); _col.getHSL(_hsl); _col.setHSL(_hsl.h,Math.min(1,_hsl.s*1.18),_hsl.l*0.96);
     for(let i=0;i<n;i++){ arr[i*3]=_col.r; arr[i*3+1]=_col.g; arr[i*3+2]=_col.b; }
     g.setAttribute('color',new THREE.BufferAttribute(arr,3));
+    g.setAttribute('aRoof',new THREE.BufferAttribute(new Float32Array(n).fill(ROOF_SRC.has(c0)||this._roofC===c0?1:0),1)); // dachówka także po zmianie koloru dachu
     g.clearGroups();
     this.parts.push(g);
     if(geom===G.box&&WIN_SRC.has(c0)&&!this._dec&&(GHITS||CUR_ST)){ const wi=winInfo(g); if(wi){ if(GHITS) GHITS.n++; if(CUR_ST&&(CUR_ST.win|0)>0) this.winDeco(wi,CUR_ST); } }
@@ -1382,7 +1383,7 @@ D.baths=(b,r)=>{
 const ARC_TH=0.72;
 function arcPileH(o){ return o.water?0.42:0; }
 D.arcus=(b,r,o={})=>{
-  const fl=o.fl||1, TH=ARC_TH, v0=r(), v=o.cv??v0, nb=o.nb||[0,0,0,0], br=o.br||[0,0,0,0], dg=o.dg||[0,0,0,0], Y0=arcPileH(o);
+  const fl=o.fl||1, TH=ARC_TH, v0=r(), v=o.cv??v0, nb=o.nb||[0,0,0,0], br=o.br||[0,0,0,0], dg=o.dg||[0,0,0,0], vb=o.vb||[0,0,0,0], Y0=arcPileH(o);
   // sąsiedzi w siatce 3×3 (lokalnie = świat, łuki się nie obracają): ile pięter ma komórka obok
   const near=(di,dj)=>{ if(!di&&!dj) return fl; if(!di||!dj) return nb[dj===1?0:dj===-1?2:di===1?1:3]; return dg[(di===1?0:1)+(dj===1?0:2)]; };
   const C=v<0.4?TRAV:(v<0.7?'#d89c74':MARBLE), C2=shade(C,-0.08), CAP=v<0.7&&v>=0.4?'#efe4d0':shade(C,0.05);
@@ -1393,7 +1394,7 @@ D.arcus=(b,r,o={})=>{
     for(const x of [-0.38,0.38]) b.add(G.box,'#8a5f3b',x,0.12,0,0.55,0,0,0.04,0.04,0.86);
     b.box(1.0,0.08,1.0,0,Y0-0.06,0,'#9a6b43'); }
   b.box(1.0,0.06,1.0,0,Y0,0,C2);
-  const pickW=(k,s)=>{ const x=r(); if(nb[s]>k||br[s]===k+1) return 'open';
+  const pickW=(k,s)=>{ const x=r(); if(nb[s]>k||br[s]===k+1) return 'open'; if(vb[s]) return k===0?'vdoor':'window'; // od strony willi: ściana z przejściem do jej wnętrza
     if(k===0) return x<0.42?'open':x<0.62?'shop':x<0.74?'shrine':x<0.86&&fl>=2?'stairs':'door';
     return x<0.3?'open':x<0.5?'balcony':x<0.64?'cbalcony':x<0.84?'window':'loggia'; };
   for(let k=0;k<fl;k++){ const y0=Y0+k*TH, hw=k===0?0.31:0.28, sp=TH*(k===0?0.5:0.52);
@@ -1406,6 +1407,7 @@ D.arcus=(b,r,o={})=>{
         if(w==='shop'){ b.box(0.5,0.22,0.16,0,0.04,0.33,'#9a6b43'); for(let q=0;q<3;q++) b.sph(0.045,-0.15+q*0.15,0.3,0.33,pickR(r,['#e0b040','#c0392b','#7fae4a','#e07a3a'])); b.add(G.box,ac,0,top-0.08,0.58,-0.45,0,0,0.62,0.02,0.22); b.box(0.02,top-0.12,0.02,-0.28,0,0.66,WOOD); b.box(0.02,top-0.12,0.02,0.28,0,0.66,WOOD); }
         else if(w==='shrine'){ b.add(archPanel(2*hw,top,0.05,[{c:0,hw:0.11,spring:0.38}]),STUCCO,0,0,0.42); b.box(0.14,0.03,0.08,0,0.2,0.45,MARBLE); b.cyl(0.03,0.14,0,0.23,0.43,BRONZE,6); b.sph(0.03,0,0.4,0.43,BRONZE);
           b.box(0.34,0.03,0.08,0,0.52,0.48,MARBLE); b.roofZ(0.36,0.1,0.08,0,0.55,0.48,ROOF); b.cyl(0.02,0.03,0.12,0.23,0.48,FLAME,6); b.box(0.1,0.07,0.05,0,0.04,0.5,'#c8b48a'); }
+        else if(w==='vdoor'){ b.add(archPanel(2*hw,top,0.05,[{c:0,hw:0.17,spring:0.34}]),'#efe4d0',0,0,0.42); b.box(0.36,0.03,0.08,0,0,0.47,MARBLE); }
         else if(w==='door'){ b.add(archPanel(2*hw,top,0.05,[{c:0,hw:0.12,spring:0.3}]),pickR(r,WALLS),0,0,0.42); b.box(0.24,0.3,0.02,0,0.0,0.465,DOOR); b.box(0.14,0.1,0.02,0.2,0.36,0.465,WIN); }
         else if(w==='stairs'){ const n=6; for(let q=0;q<n;q++){ const L=0.9-q*0.13; b.box(L,TH*(q+1)/n,0.16,0.45-L/2,0,0.6,shade(C,-0.04)); } b.box(0.9,0.06,0.03,0,TH*0.5,0.68,CAP); }
         else if(w==='balcony'||w==='cbalcony'){ b.box(0.62,0.04,0.24,0,0.02,0.6,shade(C,-0.05)); b.box(0.62,0.12,0.02,0,0.06,0.71,'#7a5233'); for(let q=-2;q<=2;q++) b.box(0.015,0.12,0.015,q*0.13,0.06,0.71,'#7a5233');
@@ -1445,6 +1447,14 @@ D.arcus=(b,r,o={})=>{
 // Dach scalany jak w Townscaperze: wysokość = odległość do krawędzi całej bryły (nie pojedynczej kostki),
 // więc sąsiednie łuki tworzą jeden dach czterospadowy z koszami i kalenicami, a przy wyższej ścianie – dach pulpitowy.
 const roofCache=new Map();
+function roofH(mem,slope,x,z){ let d=0.5; for(let di=-1;di<=1;di++) for(let dj=-1;dj<=1;dj++){ if((!di&&!dj)||mem(di,dj)) continue;
+    d=Math.min(d,Math.max(Math.max(0,Math.abs(x-di)-0.5),Math.max(0,Math.abs(z-dj)-0.5))); } return d*slope; }
+// pionowa ściana szczytowa pod profilem dachu na krawędzi s (0:+z 1:+x 2:-z 3:-x) – zamyka trójkąt, przez który było widać wnętrze dachu
+function gableWall(mem,slope,s){ const P=[], n=8, e=0.497;
+  const at=t=>s===0?[t,e]:s===1?[e,t]:s===2?[t,-e]:[-e,t];
+  for(let k=0;k<n;k++){ const t0=-0.5+k/n, t1=t0+1/n, [x0,z0]=at(t0), [x1,z1]=at(t1), h0=roofH(mem,slope,x0,z0), h1=roofH(mem,slope,x1,z1);
+    P.push(x0,0,z0, x1,0,z1, x1,h1,z1,  x0,0,z0, x1,h1,z1, x0,h0,z0); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); return g; }
 function mergedRoof(mem,slope){ let key=slope+':'; for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++) key+=(di||dj)&&mem(di,dj)?1:0;
   if(roofCache.has(key)) return roofCache.get(key);
   const H=(x,z)=>{ let d=0.5; for(let di=-1;di<=1;di++) for(let dj=-1;dj<=1;dj++){ if((!di&&!dj)||mem(di,dj)) continue;
@@ -1468,15 +1478,15 @@ function arcBridgeFrom(b,s){ const [di,dj]=ARC_DIRS[s]; const h=hgt[I(b.x,b.z)];
     if(o){ if(d===1||hgt[I(o.x,o.z)]!==h) return null; const m=Math.min(floorsOf(b),floorsOf(o)); return m>=2?{o,d,tier:m-1}:null; }
     if(!arcGapOk(ci,cj,h)) return null; }
   return null; }
-function arcCtx(b){ const nb=[0,0,0,0], br=[0,0,0,0];
-  for(let s=0;s<4;s++){ const [di,dj]=ARC_DIRS[s]; const n=arcusAt(b.x+di,b.z+dj), vl=n?null:modAt(b.x+di,b.z+dj,'villa'); if(n) nb[s]=floorsOf(n); else if(vl&&!villaGarden(vl)) nb[s]=Math.min(floorsOf(b),floorsOf(vl));
+function arcCtx(b){ const nb=[0,0,0,0], br=[0,0,0,0], vb=[0,0,0,0];
+  for(let s=0;s<4;s++){ const [di,dj]=ARC_DIRS[s]; const n=arcusAt(b.x+di,b.z+dj), vl=n?null:modAt(b.x+di,b.z+dj,'villa'); if(n) nb[s]=floorsOf(n); else if(vl) vb[s]=floorsOf(vl);
     else { const q=arcBridgeFrom(b,s); if(q) br[s]=q.tier+1; } }
   const dg=[[1,1],[-1,1],[1,-1],[-1,-1]].map(([di,dj])=>{ const n=arcusAt(b.x+di,b.z+dj); return n?floorsOf(n):0; });
-  return {nb,br,dg,water:terrain[I(b.x,b.z)]===2,...arcCluster(b)}; }
+  return {nb,br,dg,vb,water:terrain[I(b.x,b.z)]===2,...arcCluster(b)}; }
 const arcGeoCache=new Map();
-function arcusGeomFor(b){ const c=arcCtx(b), fl=floorsOf(b), v=(b.seed>>>0)%DEFS.arcus.v; const key=v+':'+fl+':'+c.nb.join('')+':'+c.dg.join('')+':'+c.br.join('')+(c.water?'w':'')+c.cv+c.style;
+function arcusGeomFor(b){ const c=arcCtx(b), fl=floorsOf(b), v=(b.seed>>>0)%DEFS.arcus.v; const key=v+':'+fl+':'+c.nb.join('')+':'+c.dg.join('')+':'+c.br.join('')+':'+c.vb.join('')+(c.water?'w':'')+c.cv+c.style;
   if(arcGeoCache.has(key)) return arcGeoCache.get(key);
-  const B0=new B(); D.arcus(B0,mulberry(v*9973+typeHash('arcus')),{fl,nb:c.nb,br:c.br,dg:c.dg,water:c.water,cv:c.cv,style:c.style}); const g=B0.geom(); arcGeoCache.set(key,g); return g; }
+  const B0=new B(); D.arcus(B0,mulberry(v*9973+typeHash('arcus')),{fl,nb:c.nb,br:c.br,dg:c.dg,vb:c.vb,water:c.water,cv:c.cv,style:c.style}); const g=B0.geom(); arcGeoCache.set(key,g); return g; }
 function bridgeGeom(L,y,water){ const k=L+':'+y.toFixed(2); if(arcGeoCache.has('br'+k)) return arcGeoCache.get('br'+k);
   const b=new B(), X0=0.5, cx=X0+L/2, span=L;
   b.box(span+0.12,0.08,0.52,cx,y-0.08,0,TRAV); b.box(span+0.12,0.03,0.46,cx,y,0,'#cbb994');
@@ -1618,7 +1628,7 @@ D.villa=(b,r,o={})=>{
       b.box(1.0,0.06,0.08,0,0.54,0.4,MARBLE); b.add(G.box,ROOF,0,0.62,0.44,-0.35,0,0,1.0,0.03,0.2); }); }
     const g=r(); if(g<0.4){ b.box(0.36,0.05,0.36,0,0.04,0,MARBLE); b.box(0.3,0.02,0.3,0,0.06,0,WATERC); b.cyl(0.025,0.18,0,0.06,0,MARBLE,6); }
     else if(g<0.7){ b.box(0.14,0.12,0.14,0,0.04,0,MARBLE); b.cyl(0.04,0.22,0,0.16,0,MARBLE,8); b.sph(0.05,0,0.42,0,MARBLE); }
-    else b.cypress(0,0,0.5,0.04);
+    else { b.cyl(0.13,0.06,0,0.04,0,STONE,10); b.cyl(0.02,0.16,0,0.1,0,WOOD,5); b.sph(0.13,0,0.3,0,'#7fa35a',0.75); for(const [x,z] of [[0.06,0.05],[-0.05,0.07],[0.02,-0.08]]) b.sph(0.022,x,0.3,z,'#f2c14e'); } // drzewko cytrynowe w donicy
     for(const [x,z] of [[-0.28,-0.28],[0.28,-0.28],[-0.28,0.28],[0.28,0.28]]) b.sph(0.07,x,0.09,z,r()<0.5?'#e86a7a':'#f2c14e');
     return; }
   b.box(1.0,H,1.0,0,0,0,WC);
@@ -1638,6 +1648,7 @@ D.villa=(b,r,o={})=>{
   modCap(b,o,fl,H,shade(WC,-0.05),0.05);
   const mem=(di,dj)=>{ if((!di||!dj)&&ax[sideOf(di,dj)]) return true; if(near(di,dj)<fl) return false; if(!di||!dj) return !gn[sideOf(di,dj)]; return !dgn[(di===1?0:1)+(dj===1?0:2)]; };
   b.add(mergedRoof(mem,0.5),ROOF,0,H+0.05,0);
+  for(let s=0;s<4;s++) if(ax[s]&&fam[s]<fl) b.add(gableWall(mem,0.5,s),WC,0,H+0.05,0); // szczyt dachu domknięty ścianą przy łuku
   // atrium z otworem w dachu w środku dłuższego skrzydła
   if(fl===1&&((fam[0]&&fam[2])||(fam[1]&&fam[3]))&&!gn.some(v=>v)&&r()<0.35){ b.box(0.36,0.03,0.36,0,H+0.17,0,'#5b4a3d'); b.box(0.3,0.03,0.3,0,0.01,0,WATERC); }
   // dziedziniec zamknięty skrzydłami: studnia, ogródek z rabatami, drzewka owocowe, ścieżki
@@ -1649,7 +1660,7 @@ D.villa=(b,r,o={})=>{
     b.box(0.98,0.034,0.14,0,0,0,'#e0d2b0');
     if(q===0){ for(const x of [-0.3,0.3]){ b.cyl(0.02,0.16,x,0.03,-0.28,WOOD,5); b.sph(0.12,x,0.26,-0.28,'#7fae55',0.85); for(let t=0;t<3;t++) b.sph(0.025,x-0.05+t*0.05,0.24,-0.18,'#e8a33a'); } b.box(0.8,0.05,0.18,0,0.03,0.3,'#e86a7a'); }
     else if(q===1){ for(let t=0;t<4;t++) b.box(0.16,0.05,0.34,-0.36+t*0.24,0.03,-0.26,['#6f9a4a','#8bb35a','#f2c14e','#b57edc'][t]); b.box(0.36,0.04,0.1,0.1,0.1,0.3,STONE); for(const x of [-0.04,0.24]) b.box(0.05,0.1,0.08,x,0.03,0.3,STONE2); }
-    else if(q===2){ b.cypress(-0.3,-0.3,0.45,0.03); b.cypress(0.3,-0.3,0.45,0.03); b.box(0.14,0.12,0.14,0,0.03,0.3,MARBLE); b.cyl(0.035,0.18,0,0.15,0.3,MARBLE,8); b.sph(0.045,0,0.36,0.3,MARBLE); }
+    else if(q===2){ for(const x of [-0.3,0.3]){ b.cyl(0.02,0.14,x,0.03,-0.3,WOOD,5); b.sph(0.11,x,0.24,-0.3,'#8aa860',0.8); } b.box(0.14,0.12,0.14,0,0.03,0.3,MARBLE); b.cyl(0.035,0.18,0,0.15,0.3,MARBLE,8); b.sph(0.045,0,0.36,0.3,MARBLE); }
     else if(q===3){ b.box(0.5,0.05,0.5,0,0.03,-0.22,'#e6dcc7'); b.box(0.42,0.02,0.42,0,0.06,-0.22,WATERC); b.cyl(0.02,0.14,0,0.06,-0.22,MARBLE,6); for(const x of [-0.35,0.35]) b.sph(0.08,x,0.1,0.3,'#86b85e'); }
     else { for(const sx of [-1,1]) b.box(0.42,0.12,0.08,sx*0.27,0.03,-0.3,HEDGE); b.cyl(0.05,0.08,-0.2,0.03,0.3,'#b8643a',8,0.06); b.sph(0.06,-0.2,0.14,0.3,'#e86a7a'); b.cyl(0.05,0.08,0.2,0.03,0.3,'#b8643a',8,0.06); b.cypress(0.2,0.3,0.32,0.11); }
   });
@@ -2396,25 +2407,29 @@ const nightU={value:0};
 const litC=(()=>{ const c=new THREE.Color(WINL); const h={}; c.getHSL(h); c.setHSL(h.h,Math.min(1,h.s*1.18),h.l*0.96); const m=Math.max(c.r,c.g,c.b); return new THREE.Vector3(c.r/m,c.g/m,c.b/m); })();
 bMat.onBeforeCompile=sh=>{ sh.uniforms.uNight=nightU; sh.uniforms.uLit={value:litC};
   // tekstury proceduralne: dachówka na dachach, bloki kamienne i cegła na ścianach, płyty na posadzkach i stopniach
-  sh.vertexShader='varying vec3 vWP;\nvarying vec3 vWN;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  sh.vertexShader='attribute float aRoof;\nvarying float vRoof;\nvarying vec3 vWP;\nvarying vec3 vWN;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  vRoof=aRoof;
   { vec4 wq=vec4(transformed,1.0); vec3 wn=objectNormal;
     #ifdef USE_INSTANCING
     wq=instanceMatrix*wq; wn=mat3(instanceMatrix)*wn;
     #endif
     vWP=(modelMatrix*wq).xyz; vWN=normalize(mat3(modelMatrix)*wn); }`);
-  sh.fragmentShader='uniform float uNight;\nuniform vec3 uLit;\nvarying vec3 vWP;\nvarying vec3 vWN;\nfloat uh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  sh.fragmentShader='uniform float uNight;\nuniform vec3 uLit;\nvarying float vRoof;\nvarying vec3 vWP;\nvarying vec3 vWN;\nfloat rfK=0.0, rfU=0.0, rfF=0.0; vec2 rfT=vec2(1.0,0.0);\nfloat uh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   #ifdef USE_COLOR
   { vec3 c=vColor.rgb; float mx=max(c.r,max(c.g,c.b)), mn=min(c.r,min(c.g,c.b)), dl=mx-mn, sat=dl/max(mx,1e-4), hu=0.0;
     if(dl>1e-4){ if(mx==c.r) hu=mod((c.g-c.b)/dl,6.0); else if(mx==c.g) hu=(c.b-c.r)/dl+2.0; else hu=(c.r-c.g)/dl+4.0; hu/=6.0; }
     vec3 Nw=normalize(vWN); float ny=abs(Nw.y); float fw=length(fwidth(vWP)); float det=1.0-smoothstep(0.018,0.06,fw);
     if(det>0.0){
       vec2 tg=normalize(vec2(-Nw.z,Nw.x)+vec2(1e-5)); float u=dot(vWP.xz,tg);
-      bool roof=(hu<0.075||hu>0.97)&&sat>0.5&&mx>0.42&&mx<0.95&&ny>0.2&&ny<0.97;
+      bool roof=(vRoof>0.5||((hu<0.075||hu>0.97)&&sat>0.5&&mx>0.42&&mx<0.95))&&ny>0.2&&ny<0.97;
       bool stone=sat<0.3&&mx>0.55;
       bool brick=hu>0.03&&hu<0.11&&sat>=0.3&&sat<0.62&&mx>0.48&&mx<0.89;
-      if(roof){ float rw=vWP.y/0.05; float ro=floor(rw), rf=fract(rw); float uu=u/0.075+0.5*mod(ro,2.0);
-        float barrel=0.74+0.26*sin(fract(uu)*3.14159); float lw=max(fwidth(rf),1e-4); float lip=0.72+0.28*smoothstep(0.0,max(0.22,lw*2.0),rf);
-        diffuseColor.rgb*=mix(1.0,barrel*lip*(0.93+0.14*uh(vec2(ro,floor(uu)))),det*0.85); }
+      if(roof){ float rw=vWP.y/0.05; float ro=floor(rw), rf=fract(rw); float uu=u/0.075+0.5*mod(ro,2.0); float fu=fract(uu);
+        // wypukłe gąsiory: jasny grzbiet, ciemne rowki między rzędami, cień pod zakładką każdego rzędu
+        float barrel=0.6+0.4*pow(sin(fu*3.14159),0.7); float groove=smoothstep(0.0,0.09,fu)*smoothstep(1.0,0.91,fu);
+        float lw=max(fwidth(rf),1e-4); float lip=0.58+0.42*smoothstep(0.0,max(0.28,lw*2.0),rf); float hi=1.0+0.12*smoothstep(0.75,1.0,rf);
+        diffuseColor.rgb*=mix(1.0,barrel*(0.7+0.3*groove)*lip*hi*(0.92+0.16*uh(vec2(ro,floor(uu)))),det*0.9);
+        rfK=det; rfU=fu; rfF=rf; rfT=tg; }
       else if(ny<0.4&&((stone&&!(mx>0.75&&sat<0.14))||brick)){ float ch=brick?0.042:0.095, bl=brick?0.12:0.23;
         float row=floor(vWP.y/ch), bu=(u+mod(row,2.0)*bl*0.5)/bl, jy=fract(vWP.y/ch), ju=fract(bu);
         float mort=min(min(jy,1.0-jy)*ch,min(ju,1.0-ju)*bl); float aw=max(fwidth(mort),1e-4); float j=smoothstep(0.0015,0.0015+max(0.006,aw*1.6),mort);
@@ -2423,13 +2438,17 @@ bMat.onBeforeCompile=sh=>{ sh.uniforms.uNight=nightU; sh.uniforms.uLit={value:li
       else if(Nw.y>0.95&&stone){ vec2 g=vWP.xz/0.26; vec2 f=fract(g); float m=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y))*0.26; float pw=max(fwidth(m),1e-4); float j=smoothstep(0.0015,0.0015+max(0.005,pw*1.6),m);
         diffuseColor.rgb*=mix(1.0,(0.84+0.16*j)*(0.95+0.08*uh(floor(g))),det*0.55); }
     } }
-  #endif`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  #endif`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  if(rfK>0.0){ // pochylenie normalnej – światło łapie grzbiet każdej dachówki, a druga strona leży w cieniu
+    vec3 tv=normalize((viewMatrix*vec4(rfT.x,0.0,rfT.y,0.0)).xyz); vec3 uv3=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);
+    normal=normalize(normal+tv*cos(rfU*3.14159)*0.55*rfK-uv3*(1.0-smoothstep(0.0,0.3,rfF))*0.35*rfK); }
+  `).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
   #ifdef USE_COLOR
   if(uNight>0.001){ vec3 cn=vColor.rgb/max(max(vColor.r,vColor.g),max(vColor.b,1e-4)); if(distance(cn,uLit)<0.07) totalEmissiveRadiance+=vec3(1.0,0.58,0.22)*1.7*uNight; }
   #endif`); };
-bMat.customProgramCacheKey=()=>'urbs-night-tex'+WARP.key;
+bMat.customProgramCacheKey=()=>'urbs-night-tex2'+WARP.key;
 // budowle (bez łuków, które mają się zlewać z sąsiadami) – sztywne na nieregularnej siatce
-const bRigid=bMat.clone(); bRigid.onBeforeCompile=bMat.onBeforeCompile; bRigid.defines={...(bMat.defines||{}),URBS_RIGID:''}; bRigid.customProgramCacheKey=()=>'urbs-night-tex-r'+WARP.key;
+const bRigid=bMat.clone(); bRigid.onBeforeCompile=bMat.onBeforeCompile; bRigid.defines={...(bMat.defines||{}),URBS_RIGID:''}; bRigid.customProgramCacheKey=()=>'urbs-night-tex2-r'+WARP.key;
 const rigidDepth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}); rigidDepth.defines={URBS_RIGID:''};
 const ghostMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.8,flatShading:true,side:THREE.DoubleSide,transparent:true,opacity:0.6,depthWrite:false});
 
