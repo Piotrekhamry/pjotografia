@@ -2618,7 +2618,7 @@ function calcHillMax(){ let m=0; for(let k=0;k<N*N;k++) if(hgt[k]>m) m=hgt[k]; h
 /* ---- łagodne zbocza: komórka „gładka” (bez budowli, drogi, muru, pola, wody i bez znacznika skarpy)
    nie jest płaskim tarasem, tylko płatem: środek na swoim poziomie, krawędzie w połowie do sąsiada, narożniki – średnia czterech */
 const lvAt=(i,j)=>inb(i,j)?hgt[I(i,j)]:0;
-function isSmooth(id){ const t=terrain[id]; return !sharp[id]&&!bld[id]&&!road[id]&&!line[id]&&t!==2&&t!==4; }
+function isSmooth(id){ const t=terrain[id]; return !sharp[id]&&!bld[id]&&(!road[id]||line[id]===4)&&(!line[id]||line[id]===4)&&t!==2&&t!==4; }
 function softLocal(i,j,fx,fz){ const h=hgt[I(i,j)], sx=fx>=0?1:-1, sz=fz>=0?1:-1, u=Math.min(1,Math.abs(fx)*2), v=Math.min(1,Math.abs(fz)*2);
   const hx=(h+lvAt(i+sx,j))/2, hz=(h+lvAt(i,j+sz))/2, hk=(h+lvAt(i+sx,j)+lvAt(i,j+sz)+lvAt(i+sx,j+sz))/4;
   return LH*(u>=v? h+u*(hx-h)+v*(hk-hx) : h+v*(hz-h)+u*(hk-hz)); }
@@ -2737,9 +2737,9 @@ function paveify(m,kind){ m.onBeforeCompile=sh=>{
        diffuseColor.rgb*=mix(vec3(0.5,0.48,0.45),tint,g);`)+' }'); };
   m.customProgramCacheKey=()=>'urbs-pave'+kind+WARP.key; }
 // drzewa kołyszą się delikatnie na wietrze (każde w swoim rytmie)
-function swayify(m){ m.onBeforeCompile=sh=>{ sh.uniforms.uT=waterU; sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n { vec4 ip=instanceMatrix*vec4(0.0,0.0,0.0,1.0); float h=max(position.y+0.35,0.0); float ph=ip.x*0.73+ip.z*0.51; transformed.x+=h*h*0.035*sin(uT*1.25+ph)+h*0.01*sin(uT*3.1+ph*2.0); transformed.z+=h*h*0.025*cos(uT*1.05+ph*1.3); }\n#endif'); };
+function swayify(m){ m.onBeforeCompile=sh=>{ sh.uniforms.uT=waterU; sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n { vec4 ip=instanceMatrix*vec4(0.0,0.0,0.0,1.0); float h=max(position.y+0.2,0.0)*0.6; float ph=ip.x*0.73+ip.z*0.51; transformed.x+=h*h*0.035*sin(uT*1.25+ph)+h*0.01*sin(uT*3.1+ph*2.0); transformed.z+=h*h*0.025*cos(uT*1.05+ph*1.3); }\n#endif'); };
   m.customProgramCacheKey=()=>'urbs-sway'+WARP.key; }
-function treePool(geom,color,cap){ const mt=new THREE.MeshStandardMaterial({color,roughness:0.85,flatShading:true}); swayify(mt); const m=new THREE.InstancedMesh(geom,mt,cap); m.count=0; m.frustumCulled=false; m.castShadow=true; m.receiveShadow=true; scene.add(m); return m; }
+function treePool(geom,color,cap,still){ const mt=new THREE.MeshStandardMaterial({color,roughness:0.85,flatShading:true}); if(!still) swayify(mt); const m=new THREE.InstancedMesh(geom,mt,cap); m.count=0; m.frustumCulled=false; m.castShadow=true; m.receiveShadow=true; scene.add(m); return m; }
 const TRSPEC={trunk:[new THREE.CylinderGeometry(0.035,0.045,1,5).translate(0,0.5,0),WOOD,3],cyp:[new THREE.ConeGeometry(0.12,1,7).translate(0,0.5,0),CYP,3],
   pine:[new THREE.SphereGeometry(0.3,8,5).scale(1,0.45,1),'#6a9a4a',3],rock:[new THREE.DodecahedronGeometry(0.12,0),'#c2b49c',1],olive:[new THREE.SphereGeometry(0.19,7,5),'#9bb07a',3],bush:[new THREE.SphereGeometry(0.12,6,4),'#86b85e',1],
   oak:[new THREE.IcosahedronGeometry(0.27,1).scale(1,0.82,1),'#557f3a',3],
@@ -2777,7 +2777,7 @@ function softRoadMeshes(cap){ const mk=(key,geo,mat,c)=>{ if(T[key]){ scene.remo
 function makeTerrainMeshes(){ const cap=N*N; if(cap===tCap) return; tCap=cap; makeHillMeshes(cap);
   for(const k in TSPEC){ if(T[k]){ scene.remove(T[k]); T[k].material.dispose(); T[k].dispose(); } const [c,m,o]=TSPEC[k]; T[k]=tileMesh(c,cap*m,o||{}); }
   flowify(T.water.material); paveify(T.road1.material,0); paveify(T.road2.material,1); softRoadMeshes(Math.ceil(cap/2));
-  for(const k in TRSPEC){ if(TR[k]){ scene.remove(TR[k]); TR[k].material.dispose(); TR[k].dispose(); } const [gq,c,m]=TRSPEC[k]; TR[k]=treePool(gq,c,Math.round(cap*m)); } }
+  for(const k in TRSPEC){ if(TR[k]){ scene.remove(TR[k]); TR[k].material.dispose(); TR[k].dispose(); } const [gq,c,m]=TRSPEC[k]; TR[k]=treePool(gq,c,Math.round(cap*m),k==='trunk'||k==='rock'); } }
 const _M=new THREE.Matrix4(), _Q=new THREE.Quaternion(), _P=new THREE.Vector3(), _S=new THREE.Vector3();
 function setInst(mesh,idx,x,y,z,sx,sy,sz,ry=0){ _P.set(x,y,z); _S.set(sx,sy,sz); if(ry) _Q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP,ry); else _Q.identity(); _M.compose(_P,_Q,_S); mesh.setMatrixAt(idx,_M); }
 const aoTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); const im=g.createImageData(64,64);
@@ -4619,8 +4619,8 @@ let lastTick=0;
 let juice=false;
 function paintAt(c){ juice=true; try{ if(stroke&&!stroke.ringed&&(tool.kind==='terrain'||tool.kind==='height')&&inb(c.i,c.j)){ stroke.ringed=true; softRing(wx(c.i),wx(c.j),'dust',0.6+brushSize*0.55); } paintAt0(c); } finally{ juice=false; } }
 function paintAt0(c){
-  if(tool.kind==='terrain'){ let up=false; for(const [i,j] of brushCells(c)){ if(!inb(i,j)) continue; if(tool.val===2&&hgt[I(i,j)]>0){ up=true; continue; } if(setTerrain(i,j,tool.val)) stroke.changed=true; } if(stroke.changed) tick();
-    if(up&&!stroke.upWarn){ stroke.upWarn=true; toast('💧 Woda płynie tylko w dolinach – na wzgórzu jej nie wlejesz. Obniż najpierw teren albo podnieś brzegi wokół rzeki'); } }
+  if(tool.kind==='terrain'){ let up=false; for(const [i,j] of brushCells(c)){ if(!inb(i,j)) continue; const id=I(i,j); if(tool.val===2&&(bld[id]||(road[id]&&line[id]!==4)||line[id]===1||line[id]===2)){ up=true; continue; } if(tool.val===2&&hgt[id]>0){ setHeight(i,j,0); sharp[id]=1; stroke.changed=true; } if(setTerrain(i,j,tool.val)) stroke.changed=true; if(line[id]===4){ brDirty=true; for(const [di,dj] of [[0,0],...DIRS]) if(inb(i+di,j+dj)) dirtyLines.add(I(i+di,j+dj)); } } if(stroke.changed) tick();
+    if(up&&!stroke.upWarn){ stroke.upWarn=true; toast('💧 Woda nie wleje się pod budynki, ulice ani mury – na wolnym terenie sama wykopie koryto'); } }
   else if(tool.kind==='height'){ let ch=false; for(const [i,j] of brushCells(c)){ if(!inb(i,j)) continue; const id=I(i,j); if(stroke.visited.has(id)) continue; stroke.visited.add(id);
       if(stroke.lvl===undefined) stroke.lvl=clamp(hgt[id]+tool.val,0,HMAX); const sh=tool.sharp?1:(tool.val>0?0:sharp[id]); if(sharp[id]!==sh){ sharp[id]=sh; ch=true; dirtyTerrain=true; dirtySave=true; } if(setHeight(i,j,stroke.lvl)){ ch=true; smoothAround(i,j); } } if(ch){ stroke.changed=true; tick(); } }
   else if(tool.kind==='bulldoze'){ for(const [i,j] of brushCells(c)){ if(!inb(i,j)) continue; const id=I(i,j); if(stroke.visited.has(id)) continue; stroke.visited.add(id); if(bulldoze(i,j)){ stroke.changed=true; sfx('thud'); } } }
@@ -6862,7 +6862,7 @@ function walkCardShow(t,txt){ walkCard.innerHTML=`<button class="x">×</button><
 function fpWalkable(x,z){ const i=Math.floor(x+N/2), j=Math.floor(z+N/2); if(!inb(i,j)) return false; const id=I(i,j);
   if(line[id]===1||line[id]===3) return false; if(terrain[id]===2&&line[id]!==4&&!road[id]) return false;
   const bid=bld[id]; if(bid){ const t=buildings.get(bid)?.type; if(!['garden','gardenS','park','vineyard','field'].includes(t)) return false; } return true; }
-function walkFree(x,z,y0){ const r=0.1; for(const [dx,dz] of [[0,0],[r,0],[-r,0],[0,r],[0,-r]]) if(!fpWalkable(x+dx,z+dz)) return false; return Math.abs(hY(x,z)-y0)<0.14; }
+function walkFree(x,z,y0){ const r=0.1; { const i=Math.floor(x+N/2), j=Math.floor(z+N/2); if(inb(i,j)){ const id=I(i,j); if(line[id]===4&&brAx.length===N*N&&!(lineAt(i+1,j)===4||lineAt(i-1,j)===4)!==!(lineAt(i,j+1)===4||lineAt(i,j-1)===4)){ const lat=brAx[id]?x-wx(i):z-wx(j); if(Math.abs(lat)>0.2) return false; } } } for(const [dx,dz] of [[0,0],[r,0],[-r,0],[0,r],[0,-r]]) if(!fpWalkable(x+dx,z+dz)) return false; return Math.abs(hY(x,z)-y0)<0.14; }
 function startWalk(target,inside){ if(WALK) return; if(photo) exitPhoto(); hideInfo(); closeModal(); closeDesigner&&closeDesigner(); selectUnit&&selectUnit(null);
   let x=controls.target.x, z=controls.target.z;
   if(target){ const p=panFront(target); x=p[0]; z=p[1]; }
