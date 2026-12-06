@@ -253,7 +253,7 @@ label.ck{display:flex;gap:8px;align-items:center;font-size:14px;margin:5px 0;cur
 @media (max-width:640px){
  #info{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--dockh) + 70px + env(safe-area-inset-bottom));max-height:42vh}
  .item{width:66px;font-size:10px}.item img,.item .ico{width:46px;height:46px}
- .logo{font-size:18px}.sub{display:none}
+ .logo{font-size:18px}#topbar .sub{display:none}
  .tbtn{width:38px;height:38px;font-size:16px}
  #sun input{width:80px}
  .pill{font-size:11.5px;padding:5px 10px}
@@ -3001,7 +3001,9 @@ function buildRim(){
   cones.forEach(([x,y,z,s],k)=>setInst(cm,k,x,y,z,s,s*(1.1+(k%3)*0.2),s)); cm.count=cones.length; cm.castShadow=true;
   const pm=new THREE.InstancedMesh(new THREE.SphereGeometry(0.34,7,4).scale(1,0.5,1).translate(0,0.75,0),new THREE.MeshStandardMaterial({color:'#6a9a4a',roughness:0.9,flatShading:true}),Math.max(1,pines.length));
   pines.forEach(([x,y,z,s],k)=>setInst(pm,k,x,y,z,s,s,s)); pm.count=pines.length; pm.castShadow=true;
-  rim.add(cm); rim.add(pm);
+  const tm=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035,0.05,0.62,5).translate(0,0.31,0),new THREE.MeshStandardMaterial({color:'#6b4a32',roughness:0.9,flatShading:true}),Math.max(1,pines.length)); // pnie pinii – z bliska (spacer) korony nie wiszą w powietrzu
+  pines.forEach(([x,y,z,s],k)=>setInst(tm,k,x,y-0.05,z,s,s,s)); tm.count=pines.length; tm.castShadow=true;
+  rim.add(cm); rim.add(pm); rim.add(tm);
   if(urbanRim()) rim.add(buildCityRim(sp,S,h));
   scene.add(rim);
 }
@@ -3241,7 +3243,7 @@ function rebuildTerrain(){
   // pola brzegowe: wolny ląd przy wodzie – razem z wodą rysowane jako jedno gładkie koryto
   const shoreC=new Uint8Array(N*N);
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const id=I(i,j), t=terrain[id]; if(t===2||bld[id]||road[id]||line[id]||t===1||t===4||sharp[id]) continue;
-    let w=false; for(let dj=-1;dj<=1&&!w;dj++) for(let di=-1;di<=1;di++) if(isW(i+di,j+dj)){ w=true; break; } if(w) shoreC[id]=1; }
+    let w=false, hi=false; for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++){ if(isW(i+di,j+dj)) w=true; if(inb(i+di,j+dj)&&hgt[I(i+di,j+dj)]>0) hi=true; } if(w&&!hi) shoreC[id]=1; } // brzeg tuż pod wzgórzem rysujemy jak zwykły grunt – inaczej spod zbocza prześwitywała woda
   // grunt na poziomie 0 jako pasy (rzędami) – pod wodą i brzegami zostaje koryto
   // jedna siatka z kwadratem na każde pole (wspólne wierzchołki), więc nieregularna siatka wygina ją bez szczelin
   { const isL=(i,j)=>inb(i,j)&&terrain[I(i,j)]!==2&&!shoreC[I(i,j)], TP=[], SD=[];
@@ -4899,7 +4901,7 @@ timeInput.addEventListener('input',applyTime);
 const CATS=[{id:'teren',ic:'🌿',n:'Teren',l:'🌿 Teren'},{id:'drogi',ic:'🛣️',n:'Drogi i port',l:'🛣️ Drogi i port'},{id:'domy',ic:'🏠',n:'Domy',l:'🏠 Domy'},{id:'ogr',ic:'🌸',n:'Ogrody',l:'🌸 Ogrody'},{id:'publ',ic:'🏛️',n:'Forum i władza',l:'🏛️ Forum i świątynie'},{id:'rozr',ic:'🏟️',n:'Rozrywka',l:'🏟️ Rozrywka'},{id:'woj',ic:'🛡️',n:'Wojsko i mury',l:'🛡️ Wojsko i mury'},{id:'ozd',ic:'🌲',n:'Ozdoby',l:'🌲 Ozdoby'}];
 // podkategorie (jak w SimCity): kategoria → [id, nazwa, lista narzędzi]
 const SUBS={teren:[['paint','🎨 Pokrycie',['t-grass','t-plot','t-water','t-forest','t-field','t-sand']],['hgt','⛰️ Ukształtowanie',['t-up','t-cliff','t-down','t-flat']]],
-  drogi:[['road','🛤️ Ulice',['r-narrow','r-wide','r-narrowd','r-wided']],['water','🌉 Mosty i akwedukty',['l-pons','l-aq']],['port','⚓ Port i handel',['b-port','b-pharos','b-horreum']]],
+  drogi:[['road','🛤️ Ulice',['r-narrow','r-wide','r-narrowd','r-wided']],['water','🌉 Mosty i akwedukty',['l-pons','l-ponsL','l-aq']],['port','⚓ Port i handel',['b-port','b-pharos','b-horreum']]],
   domy:[['plebs','🏘️ Domy ludu',['b-house','b-insula','b-taberna','b-hut']],['mod','🧱 Modułowe',['b-insblock','b-tabrow','b-villa','b-arcus']],['rich','🏡 Domy zamożnych',['b-domus']]],
   ogr:[['small','🌷 Ogródki',['b-gardenS','b-garden','b-topiary']],['big','🌳 Parki i tarasy',['b-vineyard','b-peristyle','b-terrace','b-park','b-tier']]],
   publ:[['forum','🏛️ Fora i targi',['b-forum','b-forumromanum','b-market','b-trajanmarkets','b-porticus']],['gov','⚖️ Władza',['b-basilica','b-curia','b-palace']],['rel','🔥 Świątynie',['b-temple','b-pantheon']],['bath','♨️ Termy i woda',['b-baths','b-trajanbaths','b-caracalla','b-diocletian','b-nymphaeum']]],
