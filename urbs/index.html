@@ -1810,7 +1810,7 @@ function ponsCorner(b,m,top,water){ const y0=water?BED:0, D='#b9ad98';
 function ponsX(b,ea,eb,water,statue){
   const top=(ea+eb)/2, L=Math.hypot(1,eb-ea), ang=Math.atan2(eb-ea,1);
   const arch=water&&Math.min(ea,eb)>0.8?{hw:0.36,sp:Math.min(ea,eb)-0.56}:null;
-  b.add(ponsShape(ea-0.08,eb-0.08,arch,water?BED:0),TRAV,0,0,-0.29);
+  b.add(ponsShape(ea-0.08,eb-0.08,arch,water?BED:-1.0),TRAV,0,0,-0.29);
   const dh=eb-ea, ns=bridgeSteps(dh);
   if(ns){ // stromy wjazd → kamienne schody (stopnie z jaśniejszą krawędzią), balustrady biegną skośnie
     for(let k=0;k<ns;k++){ const x0=-0.5+k/ns, yt=ea+dh*(k+0.5)/ns, hh=Math.abs(dh)/ns+0.12; b.box(1/ns+0.002,hh,0.56,x0+0.5/ns,yt-hh,0,'#b9ad98'); b.box(0.035,0.012,0.54,dh>0?x0+0.0175:x0+1/ns-0.0175,yt-0.006,0,'#e8dcc4'); } }
@@ -2620,7 +2620,8 @@ function calcHillMax(){ let m=0; for(let k=0;k<N*N;k++) if(hgt[k]>m) m=hgt[k]; h
 const lvAt=(i,j)=>inb(i,j)?hgt[I(i,j)]:0;
 function isSmooth(id){ const t=terrain[id]; return !sharp[id]&&!bld[id]&&(!road[id]||line[id]===4)&&(!line[id]||line[id]===4)&&t!==2&&t!==4; }
 function softLocal(i,j,fx,fz){ const h=hgt[I(i,j)], sx=fx>=0?1:-1, sz=fz>=0?1:-1, u=Math.min(1,Math.abs(fx)*2), v=Math.min(1,Math.abs(fz)*2);
-  const hx=(h+lvAt(i+sx,j))/2, hz=(h+lvAt(i,j+sz))/2, hk=(h+lvAt(i+sx,j)+lvAt(i,j+sz)+lvAt(i+sx,j+sz))/4;
+  const hard=(a,c)=>inb(i+a,j+c)&&!isSmooth(I(i+a,j+c)), md=(a,c)=>{ const l=lvAt(i+a,j+c); return hard(a,c)&&l<h?l:(h+l)/2; };
+  const hx=md(sx,0), hz=md(0,sz); let hk=(h+lvAt(i+sx,j)+lvAt(i,j+sz)+lvAt(i+sx,j+sz))/4; { let m=1e9; for(const [a,c] of [[sx,0],[0,sz],[sx,sz]]) if(hard(a,c)) m=Math.min(m,lvAt(i+a,j+c)); if(m<hk) hk=m; }
   return LH*(u>=v? h+u*(hx-h)+v*(hk-hx) : h+v*(hz-h)+u*(hk-hz)); }
 function groundAt(i,j,fx,fz){ const id=I(i,j); return isSmooth(id)?softLocal(i,j,fx,fz):hgt[id]*LH; }
 function stairAt(i,j){ if(!hillMax||!inb(i,j)) return false; const h=hgt[I(i,j)]; for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(inb(ni,nj)&&road[I(ni,nj)]&&road[I(i,j)]&&Math.abs(hgt[I(ni,nj)]-h)===1) return true; } return false; }
@@ -3262,7 +3263,10 @@ function rebuildTerrain(){
     const id=I(i,j), t=terrain[id], r=road[id], x=wx(i), z=wx(j), occ=bld[id]||line[id]||r; const h=hgt[id]; hb=h*LH;
     const shore=shoreC[id], sm=hillMax&&isSmooth(id)&&!shore; let softDrawn=false;
     if(sm){ // łagodny płat zbocza (+ ścianka tam, gdzie obok płaski taras leży niżej)
-      const L=(di,dj)=>lvAt(i+di,j+dj), mid=(di,dj)=>(h+L(di,dj))/2, cor=(sx,sz)=>(h+L(sx,0)+L(0,sz)+L(sx,sz))/4;
+      // krawędź łagodnego zbocza schodzi do poziomu niższego, płaskiego sąsiada (woda, równina, droga) – bez pionowej ścianki i ząbków
+      const L=(di,dj)=>lvAt(i+di,j+dj), hard=(di,dj)=>{ const ni=i+di, nj=j+dj; return inb(ni,nj)&&!isSmooth(I(ni,nj)); };
+      const mid=(di,dj)=>{ const l=L(di,dj); return hard(di,dj)&&l<h?l:(h+l)/2; };
+      const cor=(sx,sz)=>{ const av=(h+L(sx,0)+L(0,sz)+L(sx,sz))/4; let m=1e9; for(const [a,c] of [[sx,0],[0,sz],[sx,sz]]) if(hard(a,c)) m=Math.min(m,L(a,c)); return m<av?m:av; };
       let any=h>0; for(const [di,dj] of DIRS) if(L(di,dj)>0) any=true; if(!any) for(const sx of [-1,1]) for(const sz of [-1,1]) if(L(sx,sz)>0) any=true;
       if(any){ softDrawn=true; sCol.set(t===1?'#e3cf9f':t===5?BIO().sand:t===3?'#7fae52':GRASSY[(i*7+j*3)%3]); const C=[x,hb+0.002,z];
         for(const sx of [-1,1]) for(const sz of [-1,1]){ const X=[x+sx*0.5,mid(sx,0)*LH+0.002,z], Z=[x,mid(0,sz)*LH+0.002,z+sz*0.5], K=[x+sx*0.5,cor(sx,sz)*LH+0.002,z+sz*0.5];
