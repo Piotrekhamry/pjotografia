@@ -2197,84 +2197,117 @@ D.diocletian=(b,r)=>{
 // Pałac cesarzy na Palatynie (Domus Flavia + Domus Augustana + Stadion): podbudowa z arkadami, sala tronowa Aula Regia,
 // perystyl z fontanną-labiryntem, triclinium z nimfeami, dwupiętrowa rezydencja z egzedrą nad Circus Maximus, ogród-stadion, złoto i posągi
 D.palace=(b,r)=>{
-  const W='#f1e2c6', W2='#e9d2ae', BR='#cf9b74', BR2='#c08a63', MAR='#f4efe6', PORPH='#7a2f3a', GR='#7c8c9a', P0=0.5;
-  const PUR='#6b2a5e', VERDE='#3f6b45';
+  // Pałac Flawiuszów na Palatynie wg planów rekonstrukcyjnych: od zachodu Domus Flavia, w środku Domus Augustana, na wschodzie stadion; front (+z) ku Circus Maximus
+  const W='#f1e2c6', W2='#e9d2ae', BR='#cf9b74', BR2='#c08a63', MAR='#f4efe6', PORPH='#7a2f3a', GR='#7c8c9a', PUR='#6b2a5e', CORN='#efe6d6', GRASS='#93c06a', P0=0.55;
   const gildRow=(x0,x1,y,z,n,k=1)=>{ for(let q=0;q<n;q++) statue(b,x0+(x1-x0)*(q+0.5)/n,y,z,q%3===1?GOLD:MAR,k,q%2); };
-  // ---- podbudowa na zboczu: ceglane arkady w trzech poziomach od strony cyrku (jak podbudowy Sewera)
-  b.box(8,P0,6,0,0,0,BR);
-  for(let x=-3.7;x<3.8;x+=0.42) archHole(b,x,0.03,3.005,0.28,0.4,'#3d2f25',null);
-  for(const sx of [-1,1]) for(let z=-2.7;z<2.8;z+=0.42) b.at(sx*4.005,0,z,sx*Math.PI/2,()=>archHole(b,0,0.03,0,0.28,0.4,'#3d2f25',null));
-  b.box(8.06,0.06,6.06,0,P0,0,'#efe6d6');
-  // ---- DOMUS FLAVIA (zachód, x -4..-0.9)
-  // Aula Regia – sala tronowa: wysoka, kolumny z porfiru i granitu, nisze z kolosalnymi posągami, fronton ze złotą kwadrygą
-  { const x=-2.45, z=-2.05, w=2.9, d=1.7, h=2.6, y=P0;
-    b.box(w,h,d,x,y,z,W); b.box(w+0.08,0.12,d+0.08,x,y+h,z,'#efe6d6'); b.roofX(w+0.12,0.55,d+0.12,x,y+h+0.12,z,ROOF);
-    for(const sz of [-1,1]){ const fz=z+sz*(d/2+0.01); for(let k=0;k<6;k++){ const xx=x-w/2+0.25+k*(w-0.5)/5; b.column(xx,fz+sz*0.12,y,h-0.05,0.06,k%2?PORPH:GR); }
-      b.box(w,0.14,0.3,x,y+h-0.14,fz+sz*0.1,MAR); b.add(G.prism,MAR,x,y+h,fz+sz*0.12,0,0,0,w+0.1,0.0001+0.02,0.32);
-      for(let k=0;k<5;k++){ const xx=x-w/2+0.5+k*(w-1)/4; b.box(0.3,0.95,0.03,xx,y+0.75,fz,'#c9b48a'); statue(b,xx,y+0.75,fz+sz*0.05,k===2?GOLD:'#3a3a3a',2.0,k%2); } }
-    b.box(0.5,1.3,0.04,x,y,z+d/2+0.03,'#b08d57'); b.box(0.02,1.3,0.05,x,y,z+d/2+0.04,'#6e4a2e');
-    b.box(1.2,0.1,0.6,x,y+h+0.68,z,MAR); b.box(0.6,0.07,0.3,x,y+h+0.78,z,GOLD); for(const xx of [-0.2,-0.07,0.07,0.2]){ b.box(0.07,0.18,0.24,x+xx,y+h+0.85,z+0.02,GOLD); b.box(0.04,0.08,0.07,x+xx,y+h+1.03,z+0.12,GOLD); } statue(b,x,y+h+0.85,z-0.08,GOLD,1.8,1);
-    for(const sx of [-1,1]) statue(b,x+sx*(w/2+0.02),y+h+0.12,z,GOLD,1.6,sx>0);
-    // bazylika i lararium po bokach – niższe
-    b.box(0.9,1.6,1.7,x+w/2+0.45,y,z,W2); b.roofX(1.0,0.35,1.8,x+w/2+0.45,y+1.6,z,ROOF); windows(b,0.9,1.7,x+w/2+0.45,z,y+1.0,2,3); }
-  // perystyl z fontanną-labiryntem (ośmiokątny basen z murkami jak labirynt)
-  { const x=-2.45, z=-0.15, w=3.0, d=1.75, y=P0;
-    b.box(w,0.03,d,x,y,z,'#9cc46a');
-    for(let k=0;k<9;k++){ const xx=x-w/2+0.12+k*(w-0.24)/8; b.column(xx,z-d/2+0.1,y,1.0,0.045,MAR); b.column(xx,z+d/2-0.1,y,1.0,0.045,MAR); }
-    for(let k=1;k<5;k++){ const zz=z-d/2+0.1+k*(d-0.2)/5; b.column(x-w/2+0.1,zz,y,1.0,0.045,MAR); b.column(x+w/2-0.1,zz,y,1.0,0.045,MAR); }
-    for(const [zz,dd] of [[z-d/2+0.1,0.3],[z+d/2-0.1,0.3]]){ b.box(w,0.06,dd,x,y+1.0,zz,MAR); b.add(G.box,ROOF,x,y+1.1,zz,zz<z?0.3:-0.3,0,0,w+0.05,0.04,0.38); }
-    for(const xx of [x-w/2+0.1,x+w/2-0.1]){ b.box(0.3,0.06,d,xx,y+1.0,z,MAR); b.add(G.box,ROOF,xx,y+1.1,z,0,0,xx<x?-0.3:0.3,0.38,0.04,d+0.05); }
-    b.cyl(0.62,0.1,x,y,z,MAR,8); b.cyl(0.56,0.11,x,y,z,WATERC,8);
-    for(const rr of [0.42,0.28,0.14]) b.add(new THREE.TorusGeometry(rr,0.025,4,8,Math.PI*1.7),MAR,x,y+0.12,z,Math.PI/2,0,rr*7,1,1,4);
-    b.cyl(0.04,0.3,x,y+0.1,z,MAR,8); b.sph(0.06,x,y+0.42,z,GOLD);
-    for(const [dx,dz] of [[-1,-0.5],[1,-0.5],[-1,0.5],[1,0.5]]) b.box(0.4,0.08,0.3,x+dx*0.95,y+0.03,z+dz*0.5,'#e86a7a'); }
-  // triclinium – jadalnia cesarza z apsydą i dwoma owalnymi nimfeami po bokach
-  { const x=-2.45, z=1.6, y=P0; b.box(1.6,1.7,1.0,x,y,z,W); b.roofZ(1.7,0.4,1.1,x,y+1.7,z,ROOF);
-    b.add(new THREE.CylinderGeometry(0.8,0.8,1.7,16,1,false,Math.PI/2,Math.PI),W,x,y+0.85,z+0.5); b.add(G.hemi,ROOF,x,y+1.7,z+0.5,0,0,0,0.82,0.35,0.82);
-    for(let k=0;k<6;k++) b.column(x-0.65+k*0.26,z-0.62,y,1.2,0.04,k%2?'#b9a067':GR);
-    for(const sx of [-1,1]){ const nx=x+sx*1.15; b.add(new THREE.CylinderGeometry(0.33,0.33,0.12,16).scale(1,1,1.6),MAR,nx,y+0.06,z); b.add(new THREE.CylinderGeometry(0.28,0.28,0.12,16).scale(1,1,1.6),WATERC,nx,y+0.07,z);
-      b.box(0.08,0.75,0.8,nx+sx*0.33,y,z,'#d7c8ac'); for(let q=0;q<3;q++) archHole(b,nx+sx*0.28,y+0.15,z-0.25+q*0.25,0.12,0.36,'#5aa6c8',null); b.cyl(0.02,0.25,nx,y+0.1,z,MAR,6); } }
-  // ---- DOMUS AUGUSTANA (środek, x -0.9..1.9)
-  // górny dwupiętrowy blok mieszkalny z loggiami
-  { const x=0.5, z=-1.9, w=2.8, d=2.1, y=P0;
-    b.box(w,1.15,d,x,y,z,W2); b.box(w+0.06,0.06,d+0.06,x,y+1.15,z,'#efe6d6'); b.box(w-0.2,0.95,d-0.2,x,y+1.21,z,W); b.roofX(w,0.45,d,x,y+2.16,z,ROOF);
-    windows(b,w,d,x,z,y+0.55,6,4); for(let k=0;k<7;k++){ const xx=x-w/2+0.3+k*(w-0.6)/6; b.column(xx,z+d/2-0.08,y+1.21,0.8,0.03,MAR); } b.box(w-0.2,0.06,0.18,x,y+2.0,z+d/2-0.08,MAR);
-    for(let k=0;k<6;k++) statue(b,x-w/2+0.35+k*(w-0.7)/5,y+2.16+0.05,z+d/2-0.1,k%2?GOLD:MAR,1.3,k%2); }
-  // dolny perystyl: wielki basen z wysepką i świątynką (Minerwy), wypełniony wodą
-  { const x=0.5, z=0.55, w=2.8, d=2.2, y=P0-0.3;
-    b.box(w,0.32,d,x,y,z,'#e1d6c0'); for(const sx of [-1,1]) b.box(0.12,1.2,d,x+sx*(w/2-0.06),y,z,W2);
-    b.box(w-0.6,0.03,d-0.5,x,y+0.3,z,WATERC); for(const [px,pz] of [[-0.75,-0.55],[0.75,-0.55],[-0.75,0.55],[0.75,0.55]]){ b.add(new THREE.CylinderGeometry(0.18,0.18,0.06,12,1,false,0,Math.PI),MAR,x+px,y+0.32,z+pz); }
-    b.box(0.6,0.12,0.6,x,y+0.3,z,MAR); for(const [dx,dz] of [[-0.2,-0.2],[0.2,-0.2],[-0.2,0.2],[0.2,0.2]]) b.cyl(0.025,0.45,x+dx,y+0.42,z+dz,MAR,8); b.box(0.5,0.05,0.5,x,y+0.87,z,MAR); b.roofX(0.54,0.18,0.54,x,y+0.92,z,'#cfa64e');
-    b.box(0.05,0.03,0.5,x-0.38,y+0.32,z,MAR); b.box(0.05,0.03,0.5,x+0.38,y+0.32,z,MAR); // mostki
-    for(let k=0;k<7;k++){ const xx=x-w/2+0.25+k*(w-0.5)/6; b.column(xx,z-d/2+0.12,y+0.3,1.0,0.04,MAR); } }
-  // egzedra – ogromna dwupiętrowa wklęsła fasada z kolumnadą, zwrócona ku Circus Maximus, z lożą i purpurowym welum
-  { const x=0.5, z=2.55, R=1.35, y=P0;
-    const zc=z+0.45, T=1.2; b.add(new THREE.CylinderGeometry(R,R,1.9,28,1,true,Math.PI-T,2*T),W,x,y+0.95,zc);
-    for(let k=0;k<=12;k++){ const t=-T+0.08+k*(2*T-0.16)/12, cx=x+Math.sin(t)*(R-0.14), cz=zc-Math.cos(t)*(R-0.14);
-      b.column(cx,cz,y,0.9,0.04,MAR); b.column(cx,cz,y+0.98,0.8,0.035,k%2?PORPH:MAR);
-      for(const yy of [y+0.9,y+1.78]) b.add(G.box,'#efe6d6',cx,yy,cz,0,t,0,0.24,0.08,0.2); }
-    b.box(0.9,0.08,0.4,x,y+0.98,z+0.32,MAR); for(const xx of [-0.35,-0.12,0.12,0.35]) b.box(0.03,0.18,0.03,x+xx,y+1.06,z+0.5,GOLD); b.add(G.box,PUR,x,y+1.55,z+0.35,-0.25,0,0,1.0,0.03,0.6); b.box(0.08,0.14,0.08,x,y+1.06,z+0.3,PUR); b.sph(0.03,x,y+1.24,z+0.3,'#c99a74');
-    for(const sx of [-1,1]){ b.cyl(0.03,0.5,x+sx*0.7,y+1.9,z-0.1,'#5b4a3d',4); b.box(0.02,0.25,0.18,x+sx*0.7,y+2.15,z-0.02,PUR); }
-    gildRow(x-1.2,x+1.2,y+1.92,z-0.4,7,1.3);
-    // schody od cyrku i pretorianie
-    for(let k=0;k<4;k++) b.box(1.4-k*0.1,P0*(k+1)/4,0.12,x,0,3.0-k*0.12+0.06,'#e1d6c0');
-    for(const xx of [-0.6,-0.3,0.3,0.6]){ b.box(0.07,0.13,0.07,x+xx,P0,z+0.1,'#b0392b'); b.sph(0.03,x+xx,P0+0.16,z+0.1,'#c9a24e'); b.box(0.06,0.12,0.015,x+xx+0.05,P0+0.02,z+0.14,'#b0392b'); b.cyl(0.006,0.3,x+xx-0.05,P0,z+0.1,'#5b4a3d',4); } }
-  // ---- STADION PALATYŃSKI (wschód, x 1.9..4): zatopiony ogród w kształcie toru, dwupiętrowy portyk, loża cesarza, fontanny
-  { const x=2.95, w=2.0, y=P0;
-    for(const sx of [-1,1]) b.box(0.12,1.7,6,x+sx*(w/2-0.06),y,0,W2); for(const sz of [-1,1]) b.box(w,1.7,0.12,x,y,sz*2.94,W2);
-    b.at(x+w/2,0,0,Math.PI/2,()=>{ for(let z=-2.6;z<2.7;z+=0.52){ archHole(b,-z,y+0.12,0.006,0.24,0.6,'#4a3a2c',MAR); archHole(b,-z,y+0.95,0.006,0.2,0.5,'#4a3a2c',MAR); } b.box(6,0.05,0.04,0,y+0.85,0.012,'#efe6d6'); });
-    for(const sz of [-1,1]) b.at(x,0,sz*3,sz>0?0:Math.PI,()=>{ for(const dx of [-0.6,0,0.6]){ archHole(b,dx,y+0.12,0.006,0.24,0.6,'#4a3a2c',MAR); archHole(b,dx,y+0.95,0.006,0.2,0.5,'#4a3a2c',MAR); } });
-    b.box(w-0.3,0.02,5.7,x,y,0,'#e6dcc7'); b.box(w-0.5,0.02,5.4,x,y+0.02,0,'#93c06a'); b.box(w-0.9,0.03,4.6,x,y+0.03,0,'#e6d7b5');
-    for(const sx of [-1,1]) b.box(0.2,0.06,6,x+sx*(w/2-0.1),y+1.7,0,'#efe6d6');
-    for(let z=-2.6;z<2.7;z+=0.38) for(const sx of [-1,1]){ b.column(x+sx*(w/2-0.25),z,y,0.88,0.035,MAR); b.column(x+sx*(w/2-0.25),z,y+0.96,0.7,0.03,MAR); }
-    for(const sx of [-1,1]){ b.box(0.3,0.06,5.6,x+sx*(w/2-0.2),y+0.9,0,MAR); b.add(G.box,ROOF,x+sx*(w/2-0.15),y+1.72,0,0,0,sx*0.35,0.42,0.04,5.7); }
-    for(const z of [-2.2,2.2]){ b.cyl(0.22,0.1,x,y+0.03,z,MAR,14); b.cyl(0.18,0.11,x,y+0.03,z,WATERC,14); b.cyl(0.03,0.25,x,y+0.1,z,MAR,6); }
-    for(const z of [-1.2,-0.4,0.4,1.2]) b.cypress(x+((z*7|0)%2?0.25:-0.25),z,0.55,y+0.05); for(const z of [-1.6,0,1.6]) statue(b,x,y+0.03,z,MAR,1.5,z>0);
-    b.add(new THREE.CylinderGeometry(0.55,0.55,1.6,16,1,false,-Math.PI/2,Math.PI),W,x-w/2,y+0.8,0); b.add(G.hemi,'#cfa64e',x-w/2,y+1.6,0,0,0,0,0.57,0.4,0.57); // loża cesarza (egzedra) na długim boku
-    for(let k=0;k<5;k++){ const a=-Math.PI/2+(k+0.5)/5*Math.PI; b.column(x-w/2+Math.sin(a)*0.5,Math.cos(a)*0.5,y,1.5,0.03,PORPH); } }
-  // ---- złote i purpurowe akcenty na dachach: sztandary z orłem, posągi bogów na krawędziach
-  for(const [x,z] of [[-3.8,-2.85],[-3.8,2.85],[3.85,-2.85],[3.85,2.85]]){ b.box(0.3,P0+0.4,0.3,x,0,z,BR2); b.cyl(0.015,0.9,x,P0+0.4,z,'#5b4a3d',4); b.box(0.02,0.32,0.26,x,P0+1.0,z+0.13,PUR); b.box(0.08,0.06,0.04,x,P0+1.3,z,GOLD); }
-  gildRow(-3.9,-1.0,P0+0.06,2.95,6,1.2);
+  const cols=(x0,z0,x1,z1,n,y,h,rr=0.04,c=MAR)=>{ for(let k=0;k<n;k++){ const t=n===1?0.5:k/(n-1); b.column(x0+(x1-x0)*t,z0+(z1-z0)*t,y,h,rr,typeof c==='function'?c(k):c); } };
+  const hallX=(w,h,d,x,y,z,col,rh)=>{ b.box(w,h,d,x,y,z,col); b.box(w+0.06,0.06,d+0.06,x,y+h,z,CORN); b.roofX(w+0.1,rh??Math.min(w,d)*0.25,d+0.1,x,y+h+0.06,z,ROOF); };
+  const hallZ=(w,h,d,x,y,z,col,rh)=>{ b.box(w,h,d,x,y,z,col); b.box(w+0.06,0.06,d+0.06,x,y+h,z,CORN); b.roofZ(w+0.1,rh??Math.min(w,d)*0.25,d+0.1,x,y+h+0.06,z,ROOF); };
+  // dach jednospadowy nad portykiem (spada do środka dziedzińca)
+  const lean=(x,y,z,w,d,ax,s)=>b.add(G.box,ROOF,x,y,z,ax==='x'?s*0.32:0,0,ax==='z'?s*0.32:0,w,0.04,d);
+  const peri=(x,z,w,d,y,h,nx,nz,c=MAR)=>{ const ix=w/2-0.12, iz=d/2-0.12; cols(x-ix,z-iz,x+ix,z-iz,nx,y,h,0.04,c); cols(x-ix,z+iz,x+ix,z+iz,nx,y,h,0.04,c); cols(x-ix,z-iz,x-ix,z+iz,nz,y,h,0.04,c); cols(x+ix,z-iz,x+ix,z+iz,nz,y,h,0.04,c);
+    for(const s of [-1,1]){ lean(x,y+h+0.06,z+s*(d/2-0.1),w,0.36,'x',s); lean(x+s*(w/2-0.1),y+h+0.06,z,0.36,d,'z',-s); b.box(w,0.05,0.06,x,y+h,z+s*iz,CORN); b.box(0.06,0.05,d,x+s*ix,y+h,z,CORN); } };
+  // ---- podbudowa: tarasy na zboczu z ceglanymi arkadami (od cyrku i z boków)
+  b.box(7,P0-0.05,8,0,0,0,BR);
+  for(let x=-3.3;x<3.4;x+=0.42) archHole(b,x,0.04,4.005,0.27,0.4,'#3d2f25',null);
+  for(const sx of [-1,1]) for(let z=-3.7;z<3.8;z+=0.42) b.at(sx*3.505,0,z,sx*Math.PI/2,()=>archHole(b,0,0.04,0,0.27,0.4,'#3d2f25',null));
+  b.box(7.06,0.06,8.06,0,P0-0.06,0,'#e9dfcc');
+
+  // ============ DOMUS FLAVIA (zachód, x −3.5…−0.5) – pałac oficjalny ============
+  { const y=P0, cx=-2.0;
+    // portyk od strony Area Palatina (północ)
+    for(const [a,c] of [[-3.45,-2.75],[-1.25,-0.55]]){ cols(a,-3.86,c,-3.86,4,y,1.0,0.04,MAR); lean((a+c)/2,y+1.06,-3.8,c-a+0.2,0.36,'x',-1); }
+    // Aula Regia – wysoka sala tronowa z frontonem na północ, kolumny z porfiru, nisze z kolosami
+    { const x=cx, z=-2.7, w=1.35, d=1.9, h=2.55; hallZ(w,h,d,x,y,z,W,0.5);
+      b.add(G.prism,MAR,x,y+h+0.06,z-d/2-0.06,0,Math.PI/2,0,0.22,0.5,w+0.1); // fronton
+      cols(x-w/2+0.1,z-d/2-0.12,x+w/2-0.1,z-d/2-0.12,4,y,h-0.02,0.055,k=>k%3?PORPH:GR); b.box(w+0.08,0.14,0.26,x,y+h-0.14,z-d/2-0.1,MAR);
+      b.box(0.36,1.1,0.03,x,y,z-d/2-0.005,'#b08d57'); b.box(0.02,1.1,0.04,x,y,z-d/2-0.01,'#6e4a2e');
+      for(const sx of [-1,1]) for(let k=0;k<3;k++){ const zz=z-d/2+0.4+k*0.55; b.box(0.03,0.9,0.26,x+sx*(w/2+0.005),y+0.7,zz,'#c9b48a'); statue(b,x+sx*(w/2+0.04),y+0.7,zz,k===1?GOLD:'#3a3a3a',1.9,k%2); }
+      statue(b,x,y+h+0.62,z-d/2+0.02,GOLD,1.6,1); for(const sx of [-1,1]) statue(b,x+sx*(w/2+0.02),y+h+0.06,z-d/2,GOLD,1.4,sx>0); }
+    // bazylika (sąd cesarza) z apsydą i lararium – niższe, po bokach sali tronowej
+    { const x=-3.08, z=-2.7, w=0.78, d=1.9, h=1.75; hallZ(w,h,d,x,y,z,W2,0.32); windows(b,w,d,x,z,y+1.15,1,4);
+      b.add(new THREE.CylinderGeometry(0.33,0.33,h,12,1,false,-Math.PI/2,Math.PI),W2,x,y+h/2,z+d/2); b.add(G.hemi,ROOF,x,y+h,z+d/2,0,0,0,0.34,0.22,0.34);
+      cols(x-w/2+0.08,z-d/2-0.1,x+w/2-0.08,z-d/2-0.1,3,y,1.0,0.04,GR); }
+    { const x=-0.93, z=-3.0, w=0.75, d=1.3, h=1.5; hallZ(w,h,d,x,y,z,W2,0.3); b.add(G.prism,MAR,x,y+h+0.06,z-d/2-0.04,0,Math.PI/2,0,0.12,0.3,w+0.1); cols(x-0.25,z-d/2-0.1,x+0.25,z-d/2-0.1,3,y,1.3,0.035,MAR);
+      b.box(0.75,1.0,0.6,x,y,-1.95,W2); b.roofX(0.8,0.22,0.65,x,y+1.06,-1.95,ROOF); }
+    // wielki perystyl z ośmiokątną fontanną-labiryntem
+    { const x=cx, z=-0.55, w=2.95, d=2.25;
+      b.box(w-0.2,0.03,d-0.2,x,y,z,GRASS); peri(x,z,w,d,y,1.05,11,8);
+      b.cyl(0.62,0.1,x,y,z,MAR,8); b.cyl(0.56,0.11,x,y,z,WATERC,8);
+      for(const rr of [0.44,0.3,0.16]) b.add(new THREE.TorusGeometry(rr,0.025,4,8,Math.PI*1.7),MAR,x,y+0.12,z,Math.PI/2,0,rr*7,1,1,4);
+      b.cyl(0.04,0.3,x,y+0.1,z,MAR,8); b.sph(0.06,x,y+0.42,z,GOLD);
+      for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ b.box(0.5,0.08,0.32,x+dx*0.95,y+0.03,z+dz*0.55,'#e86a7a'); b.cypress(x+dx*1.25,z+dz*0.8,0.45,y); } }
+    // Coenatio Iovis – jadalnia cesarza z apsydą i dwoma owalnymi nimfeami
+    { const x=cx, z=1.25, w=1.5, d=1.15, h=1.85; hallX(w,h,d,x,y,z,W,0.4); windows(b,w,d,x,z,y+1.25,3,2);
+      b.add(new THREE.CylinderGeometry(0.62,0.62,h,16,1,false,-Math.PI/2,Math.PI),W,x,y+h/2,z+d/2); b.add(G.hemi,ROOF,x,y+h,z+d/2,0,0,0,0.64,0.32,0.64);
+      cols(x-0.62,z-d/2-0.1,x+0.62,z-d/2-0.1,6,y,1.3,0.04,k=>k%2?'#b9a067':GR);
+      for(const sx of [-1,1]){ const nx=x+sx*1.12; b.add(new THREE.CylinderGeometry(0.3,0.3,0.12,16).scale(1,1,1.7),MAR,nx,y+0.06,z); b.add(new THREE.CylinderGeometry(0.25,0.25,0.12,16).scale(1,1,1.7),WATERC,nx,y+0.07,z);
+        b.box(0.08,0.8,0.9,nx+sx*0.33,y,z,'#d7c8ac'); for(let q=0;q<3;q++) archHole(b,nx+sx*0.28,y+0.15,z-0.28+q*0.28,0.12,0.36,'#5aa6c8',null); b.cyl(0.02,0.25,nx,y+0.1,z,MAR,6); } }
+    // biblioteki z apsydami i taras ogrodowy nad cyrkiem
+    for(const x of [-3.0,-1.5]){ const z=2.6, w=0.95, d=0.8, h=1.25; hallZ(w,h,d,x,y,z,W2,0.25); windows(b,w,d,x,z,y+0.8,2,1); b.add(new THREE.CylinderGeometry(0.3,0.3,h,12,1,false,-Math.PI/2,Math.PI),W2,x,y+h/2,z+d/2); b.add(G.hemi,ROOF,x,y+h,z+d/2,0,0,0,0.31,0.2,0.31); }
+    b.box(2.9,0.03,0.6,cx,y,3.6,GRASS); for(let x=-3.3;x<-0.6;x+=0.45) b.cypress(x,3.55,0.42,y); for(let x=-3.45;x<-0.5;x+=0.1) b.box(0.03,0.12,0.03,x,y,3.95,MAR); b.box(2.95,0.03,0.05,cx,y+0.12,3.95,MAR); }
+
+  // ============ DOMUS AUGUSTANA (środek, x −0.5…1.9) – prywatne mieszkanie cesarza ============
+  { const y=P0, cx=0.7;
+    // wejście od północy: dwupiętrowy blok z loggią
+    { const z=-3.35, w=2.3, d=1.1; b.box(w,1.1,d,cx,y,z,W2); b.box(w+0.05,0.05,d+0.05,cx,y+1.1,z,CORN); b.box(w-0.15,0.85,d-0.15,cx,y+1.15,z,W); b.roofX(w,0.35,d,cx,y+2.0,z,ROOF);
+      windows(b,w,d,cx,z,y+0.55,5,2); cols(cx-w/2+0.2,z-d/2+0.0,cx+w/2-0.2,z-d/2+0.0,7,y+1.15,0.7,0.03,MAR); }
+    // górny perystyl: basen z wysepką i świątynką
+    { const z=-1.75, w=2.3, d=2.05; b.box(w-0.2,0.03,d-0.2,cx,y,z,'#e1d6c0'); peri(cx,z,w,d,y,1.0,8,7);
+      b.box(1.3,0.05,1.1,cx,y,z,MAR); b.box(1.2,0.06,1.0,cx,y+0.01,z,WATERC);
+      b.box(0.5,0.12,0.5,cx,y,z,MAR); for(const [dx,dz] of [[-0.18,-0.18],[0.18,-0.18],[-0.18,0.18],[0.18,0.18]]) b.cyl(0.022,0.38,cx+dx,y+0.12,z+dz,MAR,8); b.box(0.46,0.05,0.46,cx,y+0.5,z,MAR); b.roofX(0.5,0.16,0.5,cx,y+0.55,z,'#cfa64e');
+      b.box(0.05,0.03,0.3,cx,y+0.05,z-0.4,MAR); }
+    // pas komnat z kopułami między poziomami
+    { const z=-0.25, w=2.4, d=0.9, h=1.55; b.box(w,h,d,cx,y,z,W); b.box(w+0.05,0.05,d+0.05,cx,y+h,z,CORN); b.box(w,0.05,d,cx,y+h+0.05,z,'#d9c9ad');
+      for(const dx of [-0.8,0,0.8]){ b.cyl(0.26,0.12,cx+dx,y+h+0.05,z,W2,12); b.add(G.hemi,dx===0?'#cfa64e':'#d9c9ad',cx+dx,y+h+0.17,z,0,0,0,0.26,0.22,0.26); }
+      windows(b,w,d,cx,z,y+0.9,6,2); }
+    // dolny perystyl (niżej o piętro): basen z czterema tarczami-peltami, dwupiętrowe skrzydła
+    { const z=1.15, w=2.4, d=1.9, yl=y-0.35; b.box(w,0.05,d,cx,yl+0.3,z,'#e1d6c0');
+      for(const sx of [-1,1]){ b.box(0.35,1.9,d,cx+sx*(w/2-0.175),yl+0.3,z,W2); windows(b,0.35,d,cx+sx*(w/2-0.175),z,yl+1.35,1,4); b.roofZ(0.42,0.2,d+0.06,cx+sx*(w/2-0.175),yl+2.2,z,ROOF); }
+      const iw=w-0.7; b.box(iw-0.25,0.04,d-0.4,cx,yl+0.33,z,WATERC);
+      for(const [px,pz] of [[-0.38,-0.38],[0.38,-0.38],[-0.38,0.38],[0.38,0.38]]){ b.add(new THREE.CylinderGeometry(0.17,0.17,0.07,12,1,false,0,Math.PI),MAR,cx+px,yl+0.34,z+pz,0,pz<0?0:Math.PI,0); b.add(new THREE.CylinderGeometry(0.09,0.09,0.08,10,1,false,0,Math.PI),GRASS,cx+px,yl+0.35,z+pz,0,pz<0?0:Math.PI,0); }
+      b.cyl(0.13,0.1,cx,yl+0.33,z,MAR,10); b.cyl(0.025,0.28,cx,yl+0.4,z,MAR,6); b.sph(0.05,cx,yl+0.7,z,GOLD);
+      for(const zz of [z-d/2+0.08]) cols(cx-iw/2+0.05,zz,cx+iw/2-0.05,zz,6,yl+0.33,0.85,0.035,MAR);
+      cols(cx-iw/2+0.05,z-d/2+0.08,cx+iw/2-0.05,z-d/2+0.08,6,yl+1.22,0.7,0.03,MAR); b.box(iw,0.05,0.2,cx,yl+1.18,z-d/2+0.08,CORN); }
+    // EGZEDRA – wielka wklęsła, dwupiętrowa kolumnada od strony Circus Maximus, z lożą cesarza i półkolistym ogrodem
+    { const zc=4.75, R=2.55, T=0.5, hh=2.05, z0=zc-R;
+      b.add(new THREE.CylinderGeometry(R,R,hh,32,1,true,Math.PI-T,2*T),W,cx,y+hh/2,zc);
+      b.add(new THREE.CylinderGeometry(R+0.35,R+0.35,hh,32,1,true,Math.PI-T,2*T),W2,cx,y+hh/2,zc);
+      b.add(new THREE.RingGeometry(R,R+0.36,32,1,Math.PI/2-T,2*T).rotateX(-Math.PI/2),'#d9c9ad',cx,y+hh+0.01,zc);
+      b.add(new THREE.RingGeometry(R-0.42,R+0.42,32,1,Math.PI/2-T,2*T).rotateX(-Math.PI/2),ROOF,cx,y+hh+0.05,zc); b.add(new THREE.CylinderGeometry(R-0.42,R-0.42,0.05,32,1,true,Math.PI-T,2*T),CORN,cx,y+hh+0.03,zc);
+      for(let k=0;k<=14;k++){ const a=-T+0.03+k*(2*T-0.06)/14, px=cx+Math.sin(a)*(R-0.14), pz=zc-Math.cos(a)*(R-0.14);
+        b.column(px,pz,y,0.95,0.045,MAR); b.column(px,pz,y+1.02,0.85,0.038,k%2?PORPH:MAR); for(const yy of [y+0.95,y+1.87]) b.add(G.box,CORN,px,yy,pz,0,a,0,0.26,0.07,0.2); }
+      gildRow(cx-1.15,cx+1.15,y+hh+0.06,z0+0.25,7,1.3);
+      // loża cesarza z purpurowym welum
+      b.box(0.8,0.08,0.38,cx,y+1.0,z0+0.3,MAR); for(const xx of [-0.3,-0.1,0.1,0.3]) b.box(0.03,0.16,0.03,cx+xx,y+1.08,z0+0.48,GOLD); b.add(G.box,PUR,cx,y+1.55,z0+0.32,-0.25,0,0,0.95,0.03,0.55); b.box(0.08,0.14,0.08,cx,y+1.08,z0+0.28,PUR); b.sph(0.03,cx,y+1.26,z0+0.28,'#c99a74');
+      // półkolisty ogród przed egzedrą
+      b.add(new THREE.CylinderGeometry(1.25,1.25,0.04,24,1,false,Math.PI/2,Math.PI),GRASS,cx,y+0.025,3.98);
+      b.add(new THREE.CylinderGeometry(0.85,0.85,0.05,20,1,false,Math.PI/2,Math.PI),'#e6d7b5',cx,y+0.025,3.98);
+      b.add(new THREE.CylinderGeometry(0.55,0.55,0.06,18,1,false,Math.PI/2,Math.PI),GRASS,cx,y+0.025,3.98);
+      for(let k=0;k<7;k++){ const a=-Math.PI/2+(k+0.5)/7*Math.PI; b.cypress(cx+Math.sin(a)*1.05,3.98-Math.cos(a)*1.05,0.38,y); }
+      b.cyl(0.14,0.08,cx,y,3.55,MAR,12); b.cyl(0.11,0.09,cx,y,3.55,WATERC,12); b.cyl(0.02,0.22,cx,y+0.08,3.55,MAR,6);
+    } }
+
+  // ============ STADION PALATYŃSKI (wschód) – zatopiony ogród w kształcie toru, dwupiętrowy portyk, loża cesarza ============
+  { const y=P0, x0=1.95, x1=3.3, cx=(x0+x1)/2, w=x1-x0, zN=-3.9, zS=3.15, rS=w/2-0.05, zC=zS-rS, H=1.75;
+    b.box(0.1,H,zS-zN,x0+0.05,y,(zN+zS)/2-rS/2,W2); b.box(0.1,H,zS-zN,x1-0.05,y,(zN+zS)/2-rS/2,W2); b.box(w,H,0.1,cx,y,zN+0.05,W2);
+    b.add(new THREE.CylinderGeometry(w/2,w/2,H,20,1,true,-Math.PI/2,Math.PI),W2,cx,y+H/2,zC);
+    b.at(x1,0,0,Math.PI/2,()=>{ for(let z=-3.5;z<2.9;z+=0.5){ archHole(b,-z,y+0.12,0.006,0.22,0.55,'#4a3a2c',MAR); archHole(b,-z,y+0.95,0.006,0.19,0.48,'#4a3a2c',MAR); } b.box(6.6,0.05,0.04,0.3,y+0.85,0.012,CORN); });
+    // ogród-tor: ścieżka, trawniki, fontanny na końcach, posągi i cyprysy
+    const iw=w-0.5; b.box(iw,0.02,zC-zN-0.4,cx,y,(zN+zC)/2+0.1,'#e6d7b5'); b.box(iw-0.32,0.03,zC-zN-1.2,cx,y,(zN+zC)/2+0.1,GRASS);
+    b.add(new THREE.CylinderGeometry(iw/2,iw/2,0.02,16,1,false,-Math.PI/2,Math.PI),'#e6d7b5',cx,y,zC);
+    for(const z of [zN+0.55,zC]){ b.cyl(0.2,0.1,cx,y+0.03,z,MAR,14); b.cyl(0.16,0.11,cx,y+0.03,z,WATERC,14); b.cyl(0.025,0.25,cx,y+0.1,z,MAR,6); }
+    for(let z=zN+1.2;z<zC-0.5;z+=0.6) b.cypress(cx+(((z*10)|0)%2?0.17:-0.17),z,0.48,y+0.03); for(const z of [-1.8,0,1.4]) statue(b,cx,y+0.03,z,MAR,1.4,z>0);
+    // portyk dwupiętrowy wokół
+    for(let z=zN+0.25;z<zC;z+=0.36) for(const sx of [-1,1]){ b.column(cx+sx*(w/2-0.22),z,y,0.85,0.032,MAR); b.column(cx+sx*(w/2-0.22),z,y+0.93,0.7,0.028,MAR); }
+    { const rr=w/2-0.22; for(let k=1;k<8;k++){ const a=k/8*Math.PI; b.column(cx-Math.cos(a)*rr,zC+Math.sin(a)*rr,y,0.85,0.032,MAR); b.column(cx-Math.cos(a)*rr,zC+Math.sin(a)*rr,y+0.93,0.7,0.028,MAR); } }
+    for(const sx of [-1,1]){ b.box(0.28,0.05,zC-zN,cx+sx*(w/2-0.2),y+0.88,(zN+zC)/2,MAR); lean(cx+sx*(w/2-0.15),y+H+0.04,(zN+zC)/2,0.4,zC-zN,'z',sx); b.box(0.16,0.06,zS-zN,cx+sx*(w/2-0.05),y+H,(zN+zS)/2-rS/2,CORN); }
+    lean(cx,y+H+0.04,zN+0.15,w,0.4,'x',-1);
+    // loża cesarza: półkolista egzedra z półkopułą na wschodnim boku
+    { const z=-0.3; b.add(new THREE.CylinderGeometry(0.42,0.42,2.15,14,1,false,0,Math.PI),W,x1,y+1.075,z); b.add(G.hemi,'#cfa64e',x1,y+2.15,z,0,0,0,0.43,0.3,0.43);
+      b.box(0.12,2.15,0.9,x1-0.06,y,z,W); cols(x1-0.12,z-0.32,x1-0.12,z+0.32,4,y+0.93,1.0,0.03,PORPH); b.box(0.2,0.05,0.8,x1-0.15,y+0.9,z,MAR); b.box(0.02,0.35,0.6,x1-0.2,y+1.2,z,PUR); } }
+  // ---- sztandary i złote posągi na narożach
+  for(const [x,z] of [[-3.35,-3.85],[-3.35,3.85],[3.35,-3.85],[3.35,3.85]]){ b.box(0.28,0.4,0.28,x,P0,z,BR2); b.cyl(0.015,0.9,x,P0+0.4,z,'#5b4a3d',4); b.box(0.02,0.32,0.26,x,P0+1.0,z+0.13,PUR); b.box(0.08,0.06,0.04,x,P0+1.3,z,GOLD); }
 };
 D.mausoleum=(b,r)=>{
   b.cyl(1.85,0.75,0,0,0,TRAV,28); b.cyl(1.9,0.08,0,0.72,0,'#efe4cc',28);
@@ -2335,7 +2368,7 @@ const DEFS={
   castra:{name:'Obóz legionowy',cat:'woj',w:10,d:8,v:1,pop:5000},
   castellum:{name:'Placówka (castellum)',cat:'woj',w:4,d:4,v:1,pop:120},
   port:{name:'Port',cat:'drogi',w:6,d:5,v:2,pop:60,onWater:true},
-  palace:{name:'Pałac cesarski',cat:'publ',w:8,d:6,v:1,pop:300},
+  palace:{name:'Pałac cesarski',cat:'publ',w:7,d:8,v:1,pop:300},
   trajanbaths:{name:'Termy Trajana',cat:'publ',w:9,d:9,v:1},
   mausoleum:{name:'Mauzoleum',cat:'ozd',w:4,d:4,v:1,decor:true},
   pyramid:{name:'Piramida',cat:'ozd',w:2,d:2,v:1,decor:true},
@@ -3885,7 +3918,7 @@ circusNero:[9,4.5,41.9018,12.4556],oldStPeter:[4,12.5,41.9022,12.4539],lateran:[
 // Tyber – oś koryta od północy (Pole Marsowe) przez zakole przy mauzoleum Hadriana, Wyspę Tyberyjską, po Testaccio
 const TIBER=[[41.9230,12.4700],[41.9135,12.4700],[41.9070,12.4722],[41.9040,12.4712],[41.9020,12.4672],[41.9005,12.4650],[41.8978,12.4642],[41.8955,12.4652],[41.8935,12.4688],[41.8920,12.4722],[41.8908,12.4760],[41.8898,12.4787],[41.8878,12.4796],[41.8850,12.4783],[41.8820,12.4762],[41.8790,12.4742],[41.8755,12.4712],[41.8700,12.4690],[41.8600,12.4680]];
 const MAJOR_LM=new Set(['colosseum','forumRomanum','circusMax','pantheon','palatium','capitolium','trajanForum','caracalla','diocletian']);
-const ROME_FP={capitolium:[3,5,-509],forumRomanum:[6,6,-500],curiaJulia:[2,3,-44],curiaHostilia:[2,3,-600,-44],aemilia:[7,4,-179],castor:[3,5,-484],julia:[7,4,-46],palatium:[8,6,14],circusMax:[16,5,-500],cestius:[2,2,-12],templeDiana:[3,5,-500],forumBoarium:[4,4,-300],
+const ROME_FP={capitolium:[3,5,-509],forumRomanum:[6,6,-500],curiaJulia:[2,3,-44],curiaHostilia:[2,3,-600,-44],aemilia:[7,4,-179],castor:[3,5,-484],julia:[7,4,-46],palatium:[7,8,14],circusMax:[16,5,-500],cestius:[2,2,-12],templeDiana:[3,5,-500],forumBoarium:[4,4,-300],
 pompey:[7,6,-55],marcellus:[7,6,-13],aesculapius:[2,3,-291],mausAug:[4,4,-28],ara:[3,3,-9],pantheon:[4,5,-25],agrippa:[6,6,-25],stadiumDom:[5,16,86],ulpia:[7,4,112],trajanColumn:[1,1,113],trajanForum:[6,6,112],trajanMarkets:[4,5,110],
 caesarForum:[3,5,-46],marsUltor:[3,5,-2],domusAurea:[8,6,64,104],trajanBaths:[9,9,109],colosseum:[9,7,80],colossusNero:[2,2,68],venusRoma:[5,3,135],archTitus:[1,1,81],archConst:[1,1,315],ludus:[5,5,90],templeClaudius:[3,5,54],
 castraPraetoria:[8,6,23,312],caracalla:[9,9,216],diocletian:[12,10,306],mausHadr:[4,4,139],circusNero:[16,5,40,330],oldStPeter:[4,7,326],lateran:[7,4,318]};
@@ -6842,7 +6875,7 @@ function rebuildGlow(){
       case 'theatre': L(-2.8,1.0,2.4); L(2.8,1.0,2.4); break;
       case 'house': if(((b.seed>>>3)%5)===0) L(0,0.32,0.5); break;
       case 'taberna': L(0,0.45,0.48); break;
-      case 'palace': L(-1,0.9,2.9); L(1.5,0.9,2.9); break;
+      case 'palace': L(-2,0.9,-3.95); L(0.7,0.9,3.0); L(-0.3,1.2,3.3); L(1.7,1.2,3.3); L(2.6,0.9,0); break;
     } }
   glowGeo.attributes.position.needsUpdate=true; glowGeo.setDrawRange(0,n);
 }
