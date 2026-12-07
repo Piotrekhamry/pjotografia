@@ -866,73 +866,82 @@ D.column=(b,r)=>{
 // Koloseum: eliptyczna fasada z prawdziwymi arkadami w trzech porządkach, attyka z oknami i konsolami, velarium na masztach z linami do pachołków,
 // proporce w arkadach, posągi, portyki wejść, plac z trawertynu i kramy; w środku trybuny, loże i arena
 D.colosseum=(b,r)=>{
-  const a=4.22, s=3.28/4.22, n=40, TR2='#e9dcc3', CORN='#f2e8d3', DARKI='#9c8a6e';
+  // Amfiteatr Flawiuszów wg przekrojów i elewacji: 4 kondygnacje (arkady toskańskie, jońskie, korynckie + attyka z pilastrami),
+  // widownia w strefach (podium, maenianum primum, secundum imum i summum, drewniane summum in ligneis pod kolumnadą)
+  const a=4.22, s=3.28/4.22, n=56, TR2='#e9dcc3', CORN='#f2e8d3', VOM='#3f3328', BRONZE2='#a8763a';
   const E=(geom,c,y=0)=>b.add(geom,c,0,y,0,0,0,0,1,1,s);
   const P=(th,R)=>[Math.cos(th)*R,Math.sin(th)*R*s];
   const nrm=th=>{ const nx=Math.cos(th)*s, nz=Math.sin(th); const l=Math.hypot(nx,nz); return [nx/l,nz/l]; };
-  // plac z trawertynu wokół i pachołki (cippi) do lin velarium
-  b.box(8.96,0.05,6.96,0,0,0,'#ddd2bc'); E(lathe([[a+0.05,0.05],[a+0.32,0.05],[a+0.32,0.1],[a+0.05,0.1]],80),'#e9e0cc');
+  const tang=th=>Math.atan2(Math.cos(th),Math.sin(th)/s); // obrót elementu stojącego na elipsie, przodem na zewnątrz
+  // plac z trawertynu i pachołki (cippi)
+  b.box(8.96,0.05,6.96,0,0,0,'#ddd2bc'); E(lathe([[a+0.05,0.05],[a+0.34,0.05],[a+0.34,0.1],[a+0.05,0.1]],80),'#e9e0cc');
+  for(let k=0;k<40;k++){ const th=(k+0.5)/40*Math.PI*2, [x,z]=P(th,a+0.55); if(Math.abs(x)<4.3&&Math.abs(z)<3.3) b.box(0.08,0.14,0.08,x,0.05,z,'#d9ccb0'); }
   const SEG=[]; for(let k=0;k<=n;k++) SEG.push(k/n*Math.PI*2);
   const ring=(R,y,h,dep,col,arch,fn)=>{ for(let k=0;k<n;k++){ const [x0,z0]=P(SEG[k],R),[x1,z1]=P(SEG[k+1],R); const w=Math.hypot(x1-x0,z1-z0)+0.012, ry=Math.atan2(-(z1-z0),x1-x0);
-      const g=arch?archPanel(w,h,dep,[{c:0,hw:w*0.31,spring:h*0.5}]):new THREE.BoxGeometry(w,h,dep).translate(0,h/2,dep/2);
+      const g=arch?archPanel(w,h,dep,[{c:0,hw:w*0.32,spring:h*0.56}]):new THREE.BoxGeometry(w,h,dep).translate(0,h/2,dep/2);
       b.add(g,col,(x0+x1)/2,y,(z0+z1)/2,0,ry,0); if(fn) fn(k,(x0+x1)/2,(z0+z1)/2,ry); } };
-  const L=[[0.1,0.62],[0.78,0.58],[1.42,0.56]];
-  // trzy kondygnacje arkad (zewnętrzny pierścień) i drugi pierścień w głębi
-  L.forEach(([y,h],t)=>{ ring(a,y,h,0.1,TRAV,true); ring(a-0.34,y,h,0.08,TR2,true);
-    E(lathe([[a-0.36,y+h],[a+0.01,y+h],[a+0.01,y+h+0.06],[a-0.36,y+h+0.06]],80),CORN); });
-  E(lathe([[a-0.36,0.04],[a+0.04,0.04],[a+0.04,0.1],[a-0.36,0.1]],80),'#d9ccb0');
-  // półkolumny: dorycka, jońska, koryncka + gzymsy z belkowaniem
+  const L=[[0.1,0.64],[0.8,0.58],[1.44,0.56]];
+  L.forEach(([y,h],t)=>{ ring(a,y,h,0.1,TRAV,true); ring(a-0.34,y,h,0.08,TR2,true); E(lathe([[a-0.36,y+h],[a+0.01,y+h],[a+0.01,y+h+0.06],[a-0.36,y+h+0.06]],96),CORN); });
+  E(lathe([[a-0.36,0.04],[a+0.04,0.04],[a+0.04,0.1],[a-0.36,0.1]],96),'#d9ccb0');
+  // półkolumny: dorycka (toskańska), jońska, koryncka; gzymsy z belkowaniem
   for(let k=0;k<n;k++){ const th=SEG[k], [nx,nz]=nrm(th), [x,z]=P(th,a), px=x+nx*0.035, pz=z+nz*0.035;
-    L.forEach(([y,h],t)=>{ b.cyl(0.045,h,px,y,pz,CORN,8,0.04); if(t===0) b.box(0.1,0.03,0.1,px,y+h-0.03,pz,CORN); else if(t===1){ b.box(0.11,0.025,0.06,px,y+h-0.03,pz,CORN); } else b.cyl(0.04,0.06,px,y+h-0.06,pz,CORN,8,0.065); }); }
-  for(const [y] of L.slice(1)) E(lathe([[a-0.02,y-0.08],[a+0.07,y-0.08],[a+0.07,y-0.02],[a-0.02,y-0.02]],80),CORN);
-  // posągi w arkadach 2. i 3. kondygnacji, proporce na filarach 2. kondygnacji
-  for(let k=0;k<n;k++){ const th=(k+0.5)/n*Math.PI*2, [nx,nz]=nrm(th), [x,z]=P(th,a-0.05);
-    for(const [y] of L.slice(1)){ b.box(0.08,0.05,0.08,x,y,z,CORN); b.cyl(0.03,0.2,x,y+0.05,z,'#f7f3ea',7,0.022); b.sph(0.024,x,y+0.27,z,'#f7f3ea'); }
-    if(k%2===0){ const th2=SEG[k], [mx,mz]=nrm(th2), [x2,z2]=P(th2,a), bx=x2+mx*0.09, bz=z2+mz*0.09, ry=Math.atan2(mx,mz);
-      b.add(G.box,'#b0302a',bx,1.08,bz,0,ry,0,0.09,0.42,0.012); b.add(G.box,GILT,bx,1.3,bz,0,ry,0,0.12,0.02,0.02); b.add(G.box,GILT,bx,1.0,bz,0,ry,0,0.09,0.035,0.014);
-      b.add(G.cone(4),GILT,bx,0.85,bz,Math.PI,ry,0,0.045,0.05,0.008); } }
-  // attyka: pełny mur z pilastrami, okienkami co drugie przęsło i konsolami pod maszty
-  ring(a,2.04,0.5,0.12,TRAV,false,(k,x,z,ry)=>{ if(k%2===0) b.add(G.box,'#5d4c3c',x,2.27,z,0,ry,0,0.16,0.14,0.02); });
-  ring(a-0.34,1.98,0.2,0.1,TR2,false);
-  for(let k=0;k<n;k++){ const th=SEG[k], [nx,nz]=nrm(th), [x,z]=P(th,a); b.box(0.06,0.5,0.04,x+nx*0.02,2.04,z+nz*0.02,CORN);
+    L.forEach(([y,h],t)=>{ b.cyl(0.04,h,px,y,pz,CORN,8,0.035); if(t===0) b.box(0.09,0.03,0.09,px,y+h-0.03,pz,CORN); else if(t===1) b.box(0.1,0.025,0.055,px,y+h-0.03,pz,CORN); else b.cyl(0.035,0.06,px,y+h-0.06,pz,CORN,8,0.058); }); }
+  for(const [y] of L.slice(1)) E(lathe([[a-0.02,y-0.08],[a+0.07,y-0.08],[a+0.07,y-0.02],[a-0.02,y-0.02]],96),CORN);
+  // numery bram nad arkadami parteru, posągi w arkadach 2. i 3. kondygnacji
+  for(let k=0;k<n;k++){ const th=(k+0.5)/n*Math.PI*2, [x,z]=P(th,a-0.05), [x3,z3]=P(th,a+0.006);
+    b.add(G.box,'#4a3c30',x3,0.7,z3,0,tang(th),0,0.07,0.025,0.006);
+    for(const [y] of L.slice(1)){ b.box(0.07,0.05,0.07,x,y,z,CORN); b.cyl(0.026,0.19,x,y+0.05,z,'#f7f3ea',7,0.02); b.sph(0.022,x,y+0.26,z,'#f7f3ea'); } }
+  // attyka: pilastry korynckie, okienka i brązowe tarcze (clipei) na przemian, konsole pod maszty
+  ring(a,2.06,0.52,0.12,TRAV,false,(k,x,z,ry)=>{ if(k%2===0) b.add(G.box,'#5d4c3c',x,2.3,z,0,ry,0,0.12,0.13,0.02); else b.add(new THREE.CylinderGeometry(0.075,0.075,0.02,12).rotateX(Math.PI/2),BRONZE2,x,2.33,z,0,ry,0); });
+  ring(a-0.34,2.0,0.2,0.1,TR2,false);
+  for(let k=0;k<n;k++){ const th=SEG[k], [nx,nz]=nrm(th), [x,z]=P(th,a); b.box(0.055,0.52,0.04,x+nx*0.02,2.06,z+nz*0.02,CORN); b.box(0.075,0.05,0.05,x+nx*0.025,2.52,z+nz*0.025,CORN);
     const th2=(k+0.5)/n*Math.PI*2, [mx,mz]=nrm(th2), [x2,z2]=P(th2,a); b.box(0.05,0.05,0.07,x2+mx*0.03,2.12,z2+mz*0.03,CORN); }
-  E(lathe([[a-0.36,2.54],[a+0.06,2.54],[a+0.06,2.6],[a-0.36,2.6]],80),CORN);
-  // velarium: maszty, płótno w pasach i liny do pachołków na placu
-  const VR=2.35, VY=2.42;
-  for(let k=0;k<n;k++){ const th=(k+0.5)/n*Math.PI*2, [x,z]=P(th,a-0.04); b.cyl(0.016,0.5,x,2.5,z,WOOD,5); }
-  for(let k=0;k<20;k++){ const g=new THREE.CylinderGeometry(a-0.05,VR,2.62-VY,3,1,true,k/20*Math.PI*2,Math.PI*2/20); b.add(g,k%2?'#e8d7b2':'#dcc597',0,(2.62+VY)/2+0.02,0,0,0,0,1,1,s); }
-  for(let k=0;k<n;k++){ const th=k/n*Math.PI*2, [x0,z0]=P(th,a-0.05),[x1,z1]=P(th,VR); b.add(G.box,'#8a6a48',(x0+x1)/2,2.53,(z0+z1)/2,0,Math.atan2(x1-x0,z1-z0),Math.atan2(2.62-VY,Math.hypot(x1-x0,z1-z0))*0,0.012,0.012,Math.hypot(x1-x0,z1-z0)); }
-  E(lathe([[VR-0.03,VY],[VR+0.02,VY],[VR+0.02,VY+0.03],[VR-0.03,VY+0.03]],60),'#8a6a48');
+  E(lathe([[a-0.36,2.58],[a+0.06,2.58],[a+0.06,2.64],[a-0.36,2.64]],96),CORN);
+  // maszty velarium (płótno zwinięte – widać widownię) i liny do pachołków
+  for(let k=0;k<n;k++){ const th=(k+0.5)/n*Math.PI*2, [x,z]=P(th,a-0.04); b.cyl(0.014,0.48,x,2.54,z,WOOD,5); if(k%2===0) b.box(0.05,0.05,0.05,x,2.98,z,'#e8d7b2'); }
   const _q=new THREE.Quaternion(), _e=new THREE.Euler(), Yv=new THREE.Vector3(0,1,0), dv=new THREE.Vector3();
-  for(let k=0;k<20;k++){ const th=(k+0.25)/20*Math.PI*2, [x0,z0]=P(th,a-0.04), y0=2.98, [x1,z1]=P(th,a+0.24), y1=0.12;
-    b.box(0.07,0.1,0.07,x1,0.05,z1,'#d9ccb0'); dv.set(x1-x0,y1-y0,z1-z0); const len=dv.length(); dv.normalize(); _q.setFromUnitVectors(Yv,dv); _e.setFromQuaternion(_q);
-    b.add(G.box,'#6b5640',(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,_e.x,_e.y,_e.z,0.008,len,0.008); }
-  // portyki głównych wejść (oś krótka) i ciemne przejścia na arenę
+  // portyki wejść na osi krótkiej (wejście cesarza i konsulów)
   for(const sd of [1,-1]){ const z=sd*(a*s+0.08); for(const x of [-0.26,0.26]) gcol(b,x,z,0.1,0.62,0.04,MARBLE,MARBLE);
-    b.box(0.68,0.08,0.24,0,0.72,z,CORN); b.roofX(0.72,0.16,0.28,0,0.8,z,ROOF); b.box(0.5,0.1,0.02,0,0.74,z+sd*0.125,'#d6c8ac'); }
-  // kramy na placu
+    b.box(0.68,0.08,0.24,0,0.72,z,CORN); b.roofX(0.72,0.16,0.28,0,0.8,z,ROOF); b.box(0.5,0.1,0.02,0,0.74,z+sd*0.125,'#d6c8ac'); for(const x of [-0.22,0,0.22]) statue(b,x,0.96,z,x?MARBLE:GOLD,1.1,x>0); }
   for(const [x,z,ry] of [[-3.9,-2.9,0.6],[3.9,2.9,-2.5],[-4.0,2.8,2.4],[3.95,-2.85,-0.7]]) stall(b,x,z,ry,r);
-  // trybuny: podium (marmur), trzy strefy schodów, murki między strefami
-  const zones=[[MARBLE,4],[STONE2,4],['#d9c6a2',4]]; let rr=1.95, yy=0.5;
-  E(lathe([[1.95,0],[1.95,0.5],[2.05,0.5]],72),'#f4eee2');
-  E(lathe([[1.93,0.42],[1.97,0.42],[1.97,0.5],[1.93,0.5]],72),RED);
-  const steps=[];
-  zones.forEach(([c,cntS],zi)=>{ const pts=[[rr,yy]]; for(let k=0;k<cntS;k++){ rr+=0.15; pts.push([rr,yy]); yy+=0.15; pts.push([rr,yy]); steps.push([rr-0.075,yy-0.15]); }
-    E(lathe(pts,72),c); if(zi<2) E(lathe([[rr,yy],[rr,yy+0.12],[rr+0.04,yy+0.12],[rr+0.04,yy]],72),'#efe4cc'); });
-  E(lathe([[rr,yy],[a-0.36,yy],[a-0.36,2.2]],72),'#e6d8bb');
+  // ===== WIDOWNIA (cavea) wg przekroju =====
+  const RA=1.95, seats=[]; // [promień, wysokość] środków stopni – do tłumu
+  // podium: mur areny w marmurze z balustradą i siatką; 3 szerokie stopnie dla senatorów
+  E(lathe([[RA,0],[RA,0.5],[RA+0.06,0.5]],96),'#f4eee2'); E(lathe([[RA-0.02,0.42],[RA+0.02,0.42],[RA+0.02,0.5],[RA-0.02,0.5]],96),RED);
+  E(lathe([[RA-0.01,0.5],[RA-0.01,0.58],[RA+0.01,0.58],[RA+0.01,0.5]],96),'#d8cfc0');
+  let rr=RA+0.06, yy=0.5; const zone=(nS,dr,dy,col,wallH,wallC)=>{ const pts=[[rr,yy]]; for(let k=0;k<nS;k++){ rr+=dr; pts.push([rr,yy]); yy+=dy; pts.push([rr,yy]); seats.push([rr-dr/2,yy-dy]); } E(lathe(pts,96),col);
+    if(wallH){ E(lathe([[rr,yy],[rr,yy+wallH],[rr+0.03,yy+wallH],[rr+0.03,yy]],96),wallC); yy+=wallH; rr+=0.03; } };
+  zone(3,0.07,0.04,MARBLE,0.14,'#efe4cc');            // podium
+  zone(5,0.11,0.1,STONE2,0.08,'#efe4cc');             // maenianum primum (ekwici)
+  zone(6,0.1,0.1,'#e4d6b8',0.08,'#efe4cc');           // maenianum secundum imum (obywatele)
+  zone(3,0.09,0.11,'#d9c6a2',0,null);                 // maenianum secundum summum
+  // wysoki mur z drzwiami i oknami przed najwyższą strefą
+  const rW=rr, yW=yy; E(lathe([[rW,yW],[rW,yW+0.26],[rW+0.04,yW+0.26],[rW+0.04,yW]],96),'#efe4cc'); rr+=0.04; yy+=0.26;
+  for(let k=0;k<36;k++){ const th=(k+0.5)/36*Math.PI*2, [x,z]=P(th,rW-0.004); b.add(G.box,k%3===0?'#4a3c30':'#5d4c3c',x,yW+(k%3===0?0.09:0.15),z,0,tang(th),0,0.07,k%3===0?0.16:0.06,0.01); }
+  // summum in ligneis – drewniane ławy dla kobiet i biednych pod kolumnadą
+  const yTop=2.58; const wPts=[[rr,yy]]; let rw=rr; const nW=Math.max(1,Math.round((a-0.36-rr)/0.07)); const dyW=(yTop-0.12-yy)/nW;
+  for(let k=0;k<nW;k++){ rw+=(a-0.38-rr)/nW; wPts.push([rw,yy+k*dyW]); wPts.push([rw,yy+(k+1)*dyW]); seats.push([rw-0.03,yy+k*dyW]); } E(lathe(wPts,96),'#a9825a');
+  // kolumnada na szczycie widowni (porticus in summa cavea) z dachem
+  const rC=rr+0.02, yC=yy; for(let k=0;k<64;k++){ const th=(k+0.5)/64*Math.PI*2, [x,z]=P(th,rC); b.cyl(0.018,yTop-yC+0.02,x,yC,z,'#e8decb',6); }
+  E(lathe([[rC-0.03,yTop+0.02],[a-0.34,yTop+0.1],[a-0.34,yTop+0.13],[rC-0.03,yTop+0.05]],96),'#a8553a');
+  // wejścia na widownię (vomitoria) i schody promieniste (scalaria)
+  for(const [rv,yv,nv] of [[2.5,0.86,16],[3.1,1.45,20],[3.62,2.0,24]]) for(let k=0;k<nv;k++){ const th=(k+0.5)/nv*Math.PI*2, [x,z]=P(th,rv); b.add(G.box,VOM,x,yv,z,0,tang(th),0,0.13,0.1,0.06); }
+  // trybuny: tłum w kolorowych tunikach
   const CROWD=['#efe8d8','#efe8d8','#f4f0e6','#c9a36b','#b85c3c','#6e8fae','#a7b36b','#d9b25f','#9b6b8e','#c77d5a'];
-  steps.forEach(([rad,y],si)=>{ const cntP=22+si*3; for(let m=0;m<cntP;m++){ const th=r()*Math.PI*2; if(Math.abs(Math.sin(th)-1)<0.06&&si<3) continue;
-      if(r()<0.25) continue; const x=Math.cos(th)*rad, z=Math.sin(th)*rad*s;
-      b.box(0.06,0.07,0.06,x,y,z,CROWD[Math.floor(r()*CROWD.length)]); b.box(0.04,0.04,0.04,x,y+0.07,z,pick(['#e9c19c','#d9a97c','#c58c62'],r)); } });
-  const onE=(th,rad,y,w,h,dp,c)=>{ const [x,z]=P(th,rad); b.add(G.box,c,x,y+h/2,z,0,Math.atan2(Math.cos(th),Math.sin(th)/s),0,w,h,dp); };
-  for(const th of [0,Math.PI]) onE(th,1.96,0.06,0.34,0.36,0.04,'#4a3c30');
-  for(let k=0;k<16;k++){ const th=(k+0.5)/16*Math.PI*2; onE(th,2.55,1.05,0.16,0.12,0.03,'#5d4c3c'); onE(th,3.15,1.65,0.16,0.12,0.03,'#5d4c3c'); }
-  for(const [side,col] of [[1,'#7a3b6e'],[-1,'#b8382e']]){ const z=side*2.12*s;
-    b.box(0.7,0.16,0.32,0,0.5,z,MARBLE); b.box(0.66,0.1,0.28,0,0.66,z,col);
+  seats.forEach(([rad,y],si)=>{ const cntP=Math.round(10+rad*7); for(let m=0;m<cntP;m++){ const th=r()*Math.PI*2; if(Math.abs(Math.sin(th))>0.96&&si<4) continue; if(r()<0.3) continue;
+      const [x,z]=P(th,rad); const sen=si<3; b.box(0.05,0.06,0.05,x,y,z,sen?'#f6f3ec':CROWD[Math.floor(r()*CROWD.length)]); b.box(0.035,0.035,0.035,x,y+0.06,z,pick(['#e9c19c','#d9a97c','#c58c62'],r)); } });
+  // loże: cesarska (purpura) i konsulów/westalek (czerwień) na osi krótkiej
+  for(const [side,col] of [[1,'#7a3b6e'],[-1,'#b8382e']]){ const z=side*(RA+0.17)*s;
+    b.box(0.72,0.16,0.34,0,0.5,z,MARBLE); b.box(0.66,0.1,0.28,0,0.66,z,col);
     for(const x of [-0.3,0.3]) b.cyl(0.02,0.36,x,0.66,z-side*0.1,MARBLE,6);
-    b.box(0.74,0.05,0.34,0,1.02,z,col); b.box(0.06,0.06,0.06,0,0.76,z,'#f6f2ea'); }
-  E(new THREE.CylinderGeometry(1.96,1.96,0.06,48),SAND,0.03);
+    b.box(0.76,0.05,0.36,0,1.02,z,col); b.box(0.06,0.06,0.06,0,0.76,z,'#f6f2ea'); }
+  // bramy na osi długiej: Porta Triumphalis i Libitinensis
+  const onE=(th,rad,y,w,h,dp,c)=>{ const [x,z]=P(th,rad); b.add(G.box,c,x,y+h/2,z,0,Math.atan2(Math.cos(th),Math.sin(th)/s),0,w,h,dp); };
+  for(const th of [0,Math.PI]) onE(th,RA+0.01,0.06,0.34,0.36,0.04,'#4a3c30');
+  // arena: piasek na drewnianej podłodze, klapy wind z hypogeum
+  E(new THREE.CylinderGeometry(RA,RA,0.06,48),SAND,0.03);
   b.box(2.6,0.01,0.05,0,0.06,0,'#cfae74'); b.box(0.05,0.01,1.9,0,0.06,0,'#cfae74');
+  for(let k=-3;k<=3;k++) for(const sz of [-1,1]) b.box(0.08,0.006,0.08,k*0.32,0.062,sz*0.42,'#b8955f');
   b.box(0.14,0.3,0.14,-0.9,0.06,0.45,WOOD); b.box(0.14,0.3,0.14,0.9,0.06,-0.45,WOOD);
 };
 
