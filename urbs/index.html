@@ -3672,7 +3672,7 @@ function addBuilding(type,x,z,rot,seed,anim=true,lm=null,fl=null){
   if(constr) startConstruction(buildings.get(id));
   waterNetDirty=true; beautyDirty=true;
   labelsDirty=true;
-  dirtyTerrain=true; dirtyRoads=true; dirtySave=true;
+  dirtyTerrainB=true; dirtyRoads=true; dirtySave=true;
   return id;
 }
 function removeBuilding(id){ trailsDirty=true;
@@ -3684,7 +3684,7 @@ function removeBuilding(id){ trailsDirty=true;
   if(STYLED) setTimeout(()=>restyleNear(b.x,b.z,fw,fd),0);
   buildGroup.remove(b.mesh); buildings.delete(id); arcusDirty=true; labelsDirty=true; waterNetDirty=true; beautyDirty=true; if(b.type==='house') markHouses(b.x,b.z);
   chariots.delete(id);
-  dirtyTerrain=true; dirtyRoads=true; dirtySave=true;
+  dirtyTerrainB=true; dirtyRoads=true; dirtySave=true;
 }
 function frontHasRoad(x,z,fw,fd,rot){
   const cells=[]; if(rot===0) for(let i=x;i<x+fw;i++) cells.push([i,z+fd]); else if(rot===1) for(let j=z;j<z+fd;j++) cells.push([x+fw,j]);
@@ -7417,6 +7417,8 @@ function buildCuria(){ const sc=new THREE.Scene(); sc.background=new THREE.Color
     [0,1.2,Wd/2-0.1,'Drzwi z brązu','Oryginalne brązowe drzwi przeniesiono w 1660 r. do bazyliki św. Jana na Lateranie, gdzie są do dziś. W kurii stoją kopie.']];
   return {scene:sc,spots:mkSpots(H),start:[0,Wd/2-0.6,0,0.1],title:'Kuria – senat',floorY:0,
     move:(nx,nz,ox,oz)=>{ if(nz>=Wd/2-0.85&&Math.abs(nx)<0.4){ return nz>Wd/2+0.05?null:[nx,nz]; } const okx=Math.abs(nx)<L/2-0.25&&!(nx<-L/2+1.05&&Math.abs(nz)<0.4), okz=Math.abs(nz)<Wd/2-0.85; return okx&&okz?[nx,nz]:[ox,oz]; }}; }
+let dirtyTerrainB=false, terrainBT=0, ptrHeld=false;
+addEventListener('pointerdown',()=>{ ptrHeld=true; },{capture:true,passive:true}); for(const ev of ['pointerup','pointercancel','blur']) addEventListener(ev,()=>{ ptrHeld=false; },{capture:true,passive:true});
 function loop(now){
   requestAnimationFrame(loop);
   fitClip();
@@ -7431,7 +7433,8 @@ function loop(now){
   if(arcusDirty) rebuildArcus();
   if(dirtyHouses.size) processHouses();
   if(aoDirty){ rebuildAO(); rebuildGlow(); }
-  if(dirtyTerrain){ rebuildTerrain(); dirtyTerrain=false; }
+  if(dirtyTerrainB&&!dirtyTerrain&&(!ptrHeld||now-terrainBT>600)) dirtyTerrain=true; // przy stawianiu ciągiem teren (drzewa, murki, zbocza pod budynkami) przeliczamy najwyżej co 0,6 s, a nie po każdym budynku
+  if(dirtyTerrain){ rebuildTerrain(); dirtyTerrain=false; dirtyTerrainB=false; terrainBT=now; }
   if(WALK) walkStep(dt,now/1000); else { camStep(dt); controls.update(); }
   for(let k=growing.length-1;k>=0;k--){ const g=growing[k]; const dr=g.m.userData&&g.m.userData.drop;
     if(dr&&!g.keepXZ){ // nowy budynek spada z góry, przy uderzeniu przysiada i sypie drobinkami
