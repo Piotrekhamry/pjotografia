@@ -6394,13 +6394,13 @@ function startCortege(manual){
   let off=0; M.forEach((m,k)=>{ if(k>0&&!(m.side===1&&M[k-1].side===-1)) off+=(m.kind==='emperor'||M[k-1].kind==='emperor')?0.36:0.24; m.off=off; });
   cortege={pts,cum,len:cum[cum.length-1],s:0,M,tail:off,dest:best.d};
   if(manual){ flyTo(pts[0].x,pts[0].z,11); follow=()=>cortege?cortegePos(cortege.s-M.find(m=>m.kind==='emperor').off):null; hideInfo(); closeModal(); }
-  toast('👑 Cesarz wychodzi z pałacu – '+(INFO[best.d.lm]?.name?shortName(INFO[best.d.lm].name):DEFS[best.d.type].name)); sfx('fanfare'); cheer(1.2);
+  toast('👑 Cesarz wychodzi z pałacu – '+(INFO[best.d.lm]?.name?shortName(INFO[best.d.lm].name):DEFS[best.d.type].name)); sfx('fanfare');
 }
 function cortegePos(d){ const t=cortege; d=clamp(d,0,t.len); let k=1; while(k<t.cum.length-1&&t.cum[k]<d) k++; const a=t.pts[k-1], b=t.pts[k], seg=t.cum[k]-t.cum[k-1]||1, u=(d-t.cum[k-1])/seg;
   return {x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,y:a.y+(b.y-a.y)*u,ry:Math.atan2(b.x-a.x,b.z-a.z)}; }
 function cortegeStep(dt,time){
   if(!cortege){ if(peopleOn&&!todayMode&&!triumph&&ENV.nightF<0.3){ cortegeT-=dt; if(cortegeT<=0){ cortegeT=110+rnd()*90; startCortege(false); } } return; }
-  const t=cortege; t.s+=dt*0.42; if(Math.random()<dt*0.08) cheer(0.6);
+  const t=cortege; t.s+=dt*0.42;
   for(const m of t.M){ const d=t.s-m.off; if(d<0) continue; const p=cortegePos(d), ox=Math.cos(p.ry)*m.side*0.12, oz=-Math.sin(p.ry)*m.side*0.12, ph=time*5.2;
     if(m.kind==='lictor') person(p.x+ox,p.y,p.z+oz,p.ry,1.0,'#efe6d4',SKINS[(Math.round(m.off*10))%5],ph,'#8a5a3a',false,1,0,0.5);
     else if(m.kind==='praet') person(p.x+ox,p.y,p.z+oz,p.ry,1.03,PRAET_BODY,SKINS[(Math.round(m.off*10)+2)%5],ph,null,PRAET);
