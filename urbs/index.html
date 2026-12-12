@@ -2117,25 +2117,25 @@ function computeBridges(){
   brDirty=false; const NN=N*N; if(brH.length!==NN){ brH=new Float32Array(NN); brA=new Float32Array(NN); brB=new Float32Array(NN); brAx=new Uint8Array(NN); }
   const oldA=brA.slice(), oldB=brB.slice(); brH.fill(0); brA.fill(0); brB.fill(0);
   const dEnd=new Int16Array(NN).fill(-1), q=[];
-  for(let id=0;id<NN;id++){ if(line[id]!==4) continue; const i=id%N, j=(id/N)|0; let n=0; for(const [di,dj] of DIRS) if(lineAt(i+di,j+dj)===4) n++; if(n<=1){ dEnd[id]=0; q.push(id); } }
-  for(let h=0;h<q.length;h++){ const id=q[h], i=id%N, j=(id/N)|0; for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(lineAt(ni,nj)!==4) continue; const nid=I(ni,nj); if(dEnd[nid]<0){ dEnd[nid]=dEnd[id]+1; q.push(nid); } } }
+  for(let id=0;id<NN;id++){ if(line[id]!==4) continue; const i=id%N, j=(id/N)|0; let n=0; for(const [di,dj] of DIRS) if(lnk(i,j,di,dj,4)) n++; if(n<=1){ dEnd[id]=0; q.push(id); } }
+  for(let h=0;h<q.length;h++){ const id=q[h], i=id%N, j=(id/N)|0; for(const [di,dj] of DIRS){ const ni=i+di, nj=j+dj; if(!lnk(i,j,di,dj,4)) continue; const nid=I(ni,nj); if(dEnd[nid]<0){ dEnd[nid]=dEnd[id]+1; q.push(nid); } } }
   bridgeCnt=0; for(let id=0;id<NN;id++) if(line[id]===4) bridgeCnt++;
   for(let id=0;id<NN;id++){ if(line[id]!==4) continue; if(isLow(id)){ brH[id]=terrain[id]===2?DECK_L:Math.min(DECK_L,(Math.max(0,dEnd[id])+1)*0.14); continue; } brH[id]=terrain[id]===2?DECK:Math.min(DECK,(Math.max(0,dEnd[id])+1)*DECK/3); }
   // wysokości bezwzględne: nad wodą pomost biegnie prosto między przyczółkami (nie zapada się w dolinę między wysokimi brzegami)
   const base=id=>hgt[id]*LH, abs=new Float32Array(NN); for(let id=0;id<NN;id++) if(line[id]===4) abs[id]=base(id)+brH[id];
   { const fill=new Float32Array(NN); // „wypełnienie doliny”: pomost nie opada między wyższymi fragmentami po obu stronach
-    for(let id=0;id<NN;id++){ if(line[id]!==4) continue; const i=id%N, j=(id/N)|0, hx=lineAt(i+1,j)===4||lineAt(i-1,j)===4, dx=hx?1:0, dz=hx?0:1;
-      let mL=0, mR=0; for(let k=1;k<N;k++){ const ni=i-dx*k, nj=j-dz*k; if(!inb(ni,nj)||lineAt(ni,nj)!==4) break; mL=Math.max(mL,abs[I(ni,nj)]); }
-      for(let k=1;k<N;k++){ const ni=i+dx*k, nj=j+dz*k; if(!inb(ni,nj)||lineAt(ni,nj)!==4) break; mR=Math.max(mR,abs[I(ni,nj)]); }
+    for(let id=0;id<NN;id++){ if(line[id]!==4) continue; const i=id%N, j=(id/N)|0, hx=lnk(i,j,1,0,4)||lnk(i,j,-1,0,4), dx=hx?1:0, dz=hx?0:1;
+      let mL=0, mR=0; for(let k=1;k<N;k++){ const ni=i-dx*k, nj=j-dz*k; if(!inb(ni,nj)||!lnk(ni+dx,nj+dz,-dx,-dz,4)) break; mL=Math.max(mL,abs[I(ni,nj)]); }
+      for(let k=1;k<N;k++){ const ni=i+dx*k, nj=j+dz*k; if(!inb(ni,nj)||!lnk(ni-dx,nj-dz,dx,dz,4)) break; mR=Math.max(mR,abs[I(ni,nj)]); }
       fill[id]=Math.max(abs[id],Math.min(mL,mR)); }
     for(let id=0;id<NN;id++) if(line[id]===4) abs[id]=fill[id]; }
   for(let id=0;id<NN;id++) if(line[id]===4) brH[id]=abs[id]-base(id);
   for(let id=0;id<NN;id++){ if(line[id]!==4) continue; const i=id%N, j=(id/N)|0;
-    const hx=lineAt(i+1,j)===4||lineAt(i-1,j)===4; brAx[id]=hx?0:1;
+    const hx=lnk(i,j,1,0,4)||lnk(i,j,-1,0,4); brAx[id]=hx?0:1;
     const [ai,aj,bi,bj]=hx?[i-1,j,i+1,j]:[i,j-1,i,j+1];
-    const isC=(a,b2)=>(lineAt(a+1,b2)===4||lineAt(a-1,b2)===4)&&(lineAt(a,b2+1)===4||lineAt(a,b2-1)===4);
+    const isC=(a,b2)=>(lnk(a,b2,1,0,4)||lnk(a,b2,-1,0,4))&&(lnk(a,b2,0,1,4)||lnk(a,b2,0,-1,4));
     if(isC(i,j)){ brA[id]=brB[id]=abs[id]-base(id); }
-    else { brA[id]=lineAt(ai,aj)===4?(isC(ai,aj)?abs[I(ai,aj)]:(abs[id]+abs[I(ai,aj)])/2)-base(id):0; brB[id]=lineAt(bi,bj)===4?(isC(bi,bj)?abs[I(bi,bj)]:(abs[id]+abs[I(bi,bj)])/2)-base(id):0; }
+    else { brA[id]=lnk(i,j,ai-i,aj-j,4)?(isC(ai,aj)?abs[I(ai,aj)]:(abs[id]+abs[I(ai,aj)])/2)-base(id):0; brB[id]=lnk(i,j,bi-i,bj-j,4)?(isC(bi,bj)?abs[I(bi,bj)]:(abs[id]+abs[I(bi,bj)])/2)-base(id):0; }
     if(oldA[id]!==brA[id]||oldB[id]!==brB[id]) dirtyLines.add(id); }
 }
 function bridgeSteps(dh){ return Math.abs(dh)>0.16?Math.max(3,Math.round(Math.abs(dh)/0.07)):0; }
@@ -3707,6 +3707,11 @@ function rebuildTerrain(){
 
 /* ---- linie ---- */
 function lineAt(i,j){ return inb(i,j)?line[I(i,j)]:0; }
+// czy dwa sąsiednie pola mostu/akweduktu są ze sobą połączone? Dwa równoległe mosty (albo akwedukty) postawione obok siebie
+// nie łączą się bokiem – połączenie wzdłuż osi istnieje tylko, gdy choć jedno z pól biegnie w tej osi (dłuższy odcinek prosty).
+function lrun(i,j,dx,dz,k){ let n=1; for(const sg of [-1,1]) for(let t=1;t<N;t++){ if(lineAt(i+dx*sg*t,j+dz*sg*t)!==k) break; n++; } return n; }
+function lpref(i,j,k){ const x=lrun(i,j,1,0,k), z=lrun(i,j,0,1,k); return x>z?0:z>x?1:2; }
+function lnk(i,j,di,dj,k){ if(lineAt(i,j)!==k||lineAt(i+di,j+dj)!==k) return false; const ax=di?0:1, a=lpref(i,j,k), b=lpref(i+di,j+dj,k); return a===ax||a===2||b===ax||b===2; }
 // akwedukt przecinający mur: łuki zamurowane, a mur biegnie dalej bez szczeliny
 function aqWalled(i,j){ if(lineAt(i,j)!==2) return 0; const ex=lineAt(i+1,j)===2||lineAt(i-1,j)===2, ez=lineAt(i,j+1)===2||lineAt(i,j-1)===2;
   if(ex&&!ez&&lineAt(i,j-1)===1&&lineAt(i,j+1)===1) return 2; if(ez&&!ex&&lineAt(i-1,j)===1&&lineAt(i+1,j)===1) return 1; return 0; }
@@ -3736,13 +3741,14 @@ function wallSide(i,j,ax){
 function isWet(i,j){ return !inb(i,j)||terrain[I(i,j)]===2||line[I(i,j)]===3; }
 function lineKey(i,j){
   const k=lineAt(i,j); if(!k) return null;
-  if(k===4&&(lineAt(i+1,j)===4||lineAt(i-1,j)===4)&&(lineAt(i,j+1)===4||lineAt(i,j-1)===4)){ const id4=I(i,j), q=brH.length===N*N?Math.round(brH[id4]*24):28; // zakręt albo rozwidlenie mostu
-    return 'ponsc-'+((lineAt(i+1,j)===4?1:0)+(lineAt(i-1,j)===4?2:0)+(lineAt(i,j-1)===4?4:0)+(lineAt(i,j+1)===4?8:0))+'-'+q+(terrain[id4]===2?'w':'l')+(isLow(id4)?'L':''); }
-  if(k===4){ const hx=lineAt(i+1,j)===4||lineAt(i-1,j)===4; const id4=I(i,j), w=terrain[id4]===2; const qa=brA.length===N*N?Math.round(brA[id4]*24):0, qb=brA.length===N*N?Math.round(brB[id4]*24):0;
+  const L4=(di,dj)=>lnk(i,j,di,dj,4);
+  if(k===4&&(L4(1,0)||L4(-1,0))&&(L4(0,1)||L4(0,-1))){ const id4=I(i,j), q=brH.length===N*N?Math.round(brH[id4]*24):28; // zakręt albo rozwidlenie mostu
+    return 'ponsc-'+((L4(1,0)?1:0)+(L4(-1,0)?2:0)+(L4(0,-1)?4:0)+(L4(0,1)?8:0))+'-'+q+(terrain[id4]===2?'w':'l')+(isLow(id4)?'L':''); }
+  if(k===4){ const hx=L4(1,0)||L4(-1,0); const id4=I(i,j), w=terrain[id4]===2; const qa=brA.length===N*N?Math.round(brA[id4]*24):0, qb=brA.length===N*N?Math.round(brB[id4]*24):0;
     if(isLow(id4)) return 'ponsL-'+(hx?'x':'z')+'-'+qa+'-'+qb+(w?'w':'l')+'-'+((i*7+j*3)%4);
     return 'pons-'+(hx?'x':'z')+'-'+qa+'-'+qb+(w?'w':'l')+(w&&(i+j)%2===0?'s':''); }
   if(k===3) return 'moat-'+((isWet(i+1,j)?1:0)+(isWet(i-1,j)?2:0)+(isWet(i,j-1)?4:0)+(isWet(i,j+1)?8:0));
-  const nE=k===1?wallish(i+1,j):lineAt(i+1,j)===k, nW=k===1?wallish(i-1,j):lineAt(i-1,j)===k, nN=k===1?wallish(i,j-1):lineAt(i,j-1)===k, nS=k===1?wallish(i,j+1):lineAt(i,j+1)===k;
+  const nE=k===1?wallish(i+1,j):lnk(i,j,1,0,k), nW=k===1?wallish(i-1,j):lnk(i,j,-1,0,k), nN=k===1?wallish(i,j-1):lnk(i,j,0,-1,k), nS=k===1?wallish(i,j+1):lnk(i,j,0,1,k);
   const hx=nE||nW, hz=nN||nS;
   const mask=(nE?1:0)+(nW?2:0)+(nN?4:0)+(nS?8:0);
   if(k===1){
@@ -3895,6 +3901,7 @@ function setHeight(i,j,v){ if(!canRaise(i,j)) return false; const id=I(i,j); v=c
   dirtyTerrain=true; dirtyRoads=true; dirtySave=true; aoDirty=true; beautyDirty=true; return true; }
 function setLine(i,j,v){ const id=I(i,j); if(line[id]===v) return false; if(v!==4&&brLow.length===N*N) brLow[id]=0; const was=line[id]; line[id]=v; arcusDirty=true;
   if(v===4||was===4){ brDirty=true; dirtyWater=true; if(v===4&&!road[id]){ road[id]=2; dirtyRoads=true; waterNetDirty=true; } } if(v===2||was===2) aqLvlDirty=true;
+  if(v===2||v===4||was===2||was===4) for(let t=0;t<N;t++) for(let d=-1;d<=1;d++){ if(inb(t,j+d)&&line[I(t,j+d)]) dirtyLines.add(I(t,j+d)); if(inb(i+d,t)&&line[I(i+d,t)]) dirtyLines.add(I(i+d,t)); }
   if(v===3){ terrain[id]=2; dirtyWater=true; if(hgt[id]>0){ hgt[id]=0; sharp[id]=1; } } // fosa na wzgórzu: wykopany rów do poziomu wody else if(was===3&&v===0&&terrain[id]===2) terrain[id]=0;
   for(const [di,dj] of DIRS) if(lineAt(i+di,j+dj)===3) dirtyLines.add(I(i+di,j+dj)); waterNetDirty=true; dirtyWalls=true; wallInDirty=true; markHouses(i,j); markLine(i,j); dirtyTerrain=true; dirtySave=true; return true; }
 function setTerrain(i,j,v){ const id=I(i,j); if(terrain[id]===v) return false; if(juice&&!bld[id]&&!(v===2&&hgt[id])) softPop(i,j,['grass','plot','still','forest','field','sand'][v]||'grass',v===2?WL-0.04:-0.02,0.05); try{ trailsDirty=true; }catch(_){} if(line[id]===4) brDirty=true; if(v===2&&(bld[id]||hgt[id])) return false; if(line[id]===3&&v!==2) return false; terrain[id]=v;
@@ -4039,7 +4046,7 @@ function bulldoze(i,j){
   if(bld[id]){ const b=buildings.get(bld[id]); const st=b&&STACK[b.type];
     if(st&&floorsOf(b)>st.min){ setFloors(b,floorsOf(b)-1); b.cap=floorsOf(b); return true; }
     removeBuilding(bld[id]); return true; }
-  if(line[id]){ setLine(i,j,0); return true; }
+  if(line[id]){ const wasBr=line[id]===4; setLine(i,j,0); if(wasBr&&terrain[id]===2&&road[id]) setRoad(i,j,0); return true; } // most nad wodą: razem z jego drogą
   if(road[id]){ setRoad(i,j,0); return true; }
   if(terrain[id]){ setTerrain(i,j,0); return true; }
   return false;
@@ -4965,7 +4972,10 @@ function paintAt0(c){
     if(up&&!stroke.upWarn){ stroke.upWarn=true; toast('💧 Woda nie wleje się pod budynki, ulice ani mury – na wolnym terenie sama wykopie koryto'); } }
   else if(tool.kind==='height'){ let ch=false; for(const [i,j] of brushCells(c)){ if(!inb(i,j)) continue; const id=I(i,j); if(stroke.visited.has(id)) continue; stroke.visited.add(id);
       if(stroke.lvl===undefined) stroke.lvl=clamp(hgt[id]+tool.val,0,HMAX); const sh=tool.sharp?1:(tool.val>0?0:sharp[id]); if(sharp[id]!==sh){ sharp[id]=sh; ch=true; dirtyTerrain=true; dirtySave=true; } if(setHeight(i,j,stroke.lvl)){ ch=true; smoothAround(i,j); } } if(ch){ stroke.changed=true; tick(); } }
-  else if(tool.kind==='bulldoze'){ for(const [i,j] of brushCells(c)){ if(!inb(i,j)) continue; const id=I(i,j); if(stroke.visited.has(id)) continue; stroke.visited.add(id); if(bulldoze(i,j)){ stroke.changed=true; sfx('thud'); } } }
+  else if(tool.kind==='bulldoze'){ for(const [i,j] of brushCells(c)){ if(!inb(i,j)) continue; const id=I(i,j); if(stroke.visited.has(id)) continue; stroke.visited.add(id);
+    // rozbiórka zaczęta na budowli/moście/drodze nie zdejmuje przy okazji terenu (np. wody w rzece) z kolejnych pól
+    const onlyT=!bld[id]&&!line[id]&&!road[id]; if(onlyT&&stroke.bdT===false) continue;
+    if(bulldoze(i,j)){ stroke.changed=true; sfx('thud'); if(stroke.bdT===undefined) stroke.bdT=onlyT; } } }
   else if(tool.kind==='brush'){ if(!inb(c.i,c.j)) return; const id=I(c.i,c.j); if(stroke.visited.has(id)) return; stroke.visited.add(id);
     const b=bld[id]?buildings.get(bld[id]):null;
     if(b&&STACK[b.type]&&brushStacks(b)){ const f=floorsOf(b); if(f<STACK[b.type].max){ setFloors(b,f+1); stroke.changed=true; sfx('pop'); } else stroke.maxed=true; return; }
