@@ -50,7 +50,7 @@ window.SITE = {
       description: ""
     },
     {
-      id: "Tarty",
+      id: "Tatry",
       title: "Tatry",
       tag: "tatry",
       description: ""
