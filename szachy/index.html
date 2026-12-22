@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<title>Żywe szachy</title>
+<meta name="description" content="Szachy 3D po polsku do nauki: gracz mierzy się z komputerem, a figury to rycerze, golemy, magowie i królowie, którzy chodzą po planszy i walczą przy biciu. Trener podpowiada ruchy, pokazuje groźby, ostrzega przed błędami i tłumaczy plan. Animated battle chess with AI opponent and coach.">
+<script>if(!/\/$|\.html$/.test(location.pathname))location.replace(location.pathname+'/')</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3a202a">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Żywe szachy">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2a171f;--panel:#3a202a;--line:#6b3f48;--ink:#fbeede;--soft:#dcbfb4;--gold:#f0b94c;--btn:#532e39}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{height:calc(100% + var(--vfix,0px));margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Alegreya Sans",system-ui,sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+button{font:700 16px/1.15 "Alegreya Sans",system-ui,sans-serif;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:10px;min-height:46px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#653a47}button:disabled{opacity:.45;cursor:default}
+button.p{background:var(--gold);border-color:var(--gold);color:#2a1609}button.p:hover{background:#ffcd66}
+:focus-visible{outline:3px solid #9fd8ff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{position:relative;overflow:hidden;background:#5a303c}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hd{position:absolute;left:0;right:0;top:env(safe-area-inset-top);padding:10px 14px;display:flex;justify-content:space-between;align-items:start;gap:10px;pointer-events:none;text-shadow:0 1px 5px #1c0c12}
+h1{font:600 28px/1 "Grenze Gotisch",serif;margin:0}
+#who{font-size:15px;color:#ffe4cf;text-align:right}
+#ban{position:absolute;left:0;right:0;top:20%;text-align:center;font:600 62px/1 "Grenze Gotisch",serif;color:#fff3dc;text-shadow:0 2px 0 #7d1c22,0 4px 22px #1c0c12;opacity:0;transform:scale(.7);transition:.25s;pointer-events:none}
+#ban.on{opacity:1;transform:none}
+#load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:19px}
+</style>
+<main id="stage"><canvas id="cv" tabindex="0" aria-label="Szachownica. Strzałki przesuwają kursor, Enter wybiera pole."></canvas>
+<div id="load">Figury ustawiają się na planszy…</div>
+<div id="hd"><h1>Żywe szachy</h1><div id="who"></div></div><div id="ban" aria-hidden="true"></div></main>
+<style>
+#side{background:var(--panel);border-top:2px solid var(--gold);padding:0 14px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+#bar{height:7px;margin:0 -14px;background:#1d1217;position:relative}#bar i{position:absolute;inset:0 auto 0 0;width:50%;background:#f6e6cc;transition:width .6s}#bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--gold)}
+#say{height:clamp(116px,20vh,164px);overflow-y:auto;padding:9px 0 6px;overscroll-behavior:contain}#say p{margin:0 0 5px}#say b{color:var(--gold)}#say .bad b{color:#ff9d8a}#say .ok b{color:#9be3ae}
+#act{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}#act .w{grid-column:span 1}
+#act button{padding:6px}
+#ask{display:flex;flex-wrap:wrap;gap:8px}#ask button{flex:1 1 40%}
+.in{height:100px}
+@media(min-width:900px){body{grid-template:minmax(0,1fr)/minmax(0,1fr) 350px}#side{border-top:0;border-left:2px solid var(--gold);padding:0 20px 20px}#bar{margin:0 -20px;height:10px}#say{flex:1;height:auto;font-size:18px;padding-top:18px}#say p{margin-bottom:12px}#act{grid-template-columns:1fr 1fr}#hint{grid-column:1/-1}h1{font-size:38px}#hd{padding:18px 22px}#ban{font-size:96px}.in{height:auto;min-height:154px}}
+</style>
+<aside id="side" aria-label="Trener">
+<div id="bar" role="img" aria-label="Przewaga"><i></i></div>
+<div id="say" aria-live="polite"></div>
+<div class="in"><div id="act"><button id="hint" class="p">Podpowiedź</button><button id="thr">Co mi grozi?</button><button id="undo">Cofnij</button><button id="flat">Z góry</button><button id="cam">Wyrównaj widok</button><button id="menu">Menu</button></div><div id="ask" hidden></div></div>
+</aside>
+<style>
+dialog{border:0;border-top:2px solid var(--gold);background:var(--panel);color:var(--ink);padding:18px 18px 22px;width:min(560px,100%);max-width:100%;max-height:92%;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto}
+@media(min-width:700px){dialog{margin:auto;border-radius:18px;border:2px solid var(--gold);padding:24px 26px}}
+dialog::backdrop{background:#1c0c12a6}
+dialog h2{font:600 34px/1 "Grenze Gotisch",serif;margin:0 0 4px}dialog h3{font-size:17px;margin:16px 0 7px}
+.lv{display:grid;gap:6px}.lv label,.co label{display:flex;gap:10px;align-items:center;padding:8px 12px;min-height:46px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#2f1922}
+label:has([type=radio]:checked){border-color:var(--gold);background:#56303a}label:has(:focus-visible){outline:3px solid #9fd8ff}
+.lv small{color:var(--soft);font-size:15px;margin-left:auto;text-align:right}
+.co{display:grid;grid-template-columns:1fr 1fr;gap:8px}input{accent-color:var(--gold);width:19px;height:19px;margin:0;flex:none}
+.op label{display:flex;gap:12px;align-items:center;min-height:44px;padding:5px 8px;border-radius:8px;cursor:pointer}
+.bt{display:flex;gap:8px;margin-top:16px}.bt button{flex:1}
+#mv{display:grid;grid-template-columns:2.2em 1fr 1fr;gap:2px 10px;font-variant-numeric:tabular-nums;color:var(--soft);margin:0}
+</style>
+<dialog id="dlg"><h2 id="dt">Wyzwij króla</h2>
+<h3>Siła przeciwnika</h3><div class="lv" id="lv"></div>
+<h3>Twoja armia</h3><div class="co"><label><input type="radio" name="co" id="cw" value="1" checked>Białe, zaczynasz</label><label><input type="radio" name="co" id="cb" value="-1">Czarne</label></div>
+<div class="bt"><button id="go" class="p">Nowa gra</button><button id="back" hidden>Wróć do gry</button></div>
+<h3>Nauka i widok</h3><div class="op" id="op"></div>
+<div id="mw" hidden><h3>Zapis partii</h3><div id="mv"></div></div></dialog>
+<script>
+// iPhone w trybie aplikacji potrafi podać ekran krótszy o pasek stanu – dociągamy grę do dołu
+{const fix=()=>{let f=0;if(navigator.standalone===true){const s=(screen.height>screen.width)===(innerHeight>innerWidth)?screen.height:screen.width;f=Math.max(0,Math.min(s-innerHeight,140))}document.documentElement.style.setProperty('--vfix',f+'px')};fix();addEventListener('resize',fix)}
+</script>
+<script src="lib/three.min.js"></script>
+<script src="core.js"></script><script src="figury.js"></script><script src="scena.js"></script><script src="gra.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
