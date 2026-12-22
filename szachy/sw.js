@@ -1,5 +1,5 @@
 // Żywe szachy – service worker: najpierw sieć (najnowsza wersja), bez zasięgu – z pamięci
-const SHELL = 'szachy-shell-v2';
+const SHELL = 'szachy-shell-v3';
 const FILES = ['./', './index.html', './core.js', './figury.js', './scena.js', './gra.js', './lib/three.min.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const FONTS = /^fonts\.(googleapis|gstatic)\.com$/;

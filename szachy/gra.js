@@ -78,7 +78,7 @@ async function animate(m){
   Scena.setArrows([]);Scena.setMarks([[f,'last'],[t,'last']]);figs.delete(f);if(v)figs.delete(c);figs.set(t,A);A.sel=false;
   // zbita figura musi być nadal animowana, dlatego przekazujemy ją do sceny
   await Scena.move(A,f,t,v);
-  if(FL(m)===2){const a=t>f?t+1:t-2,z=t>f?t-1:t+1,R=figs.get(a);figs.delete(a);figs.set(z,R);if(Scena.calm)await Scena.move(R,a,z);else{R.busy=1;await Scena.leap(R,Scena.pos(z),1.5);R.root.rotation.y=R.home;R.busy=0}}
+  if(FL(m)===2){const a=t>f?t+1:t-2,z=t>f?t-1:t+1,R=figs.get(a);figs.delete(a);figs.set(z,R);if(Scena.calm)await Scena.move(R,a,z);else{R.busy=1;await Scena.castle(R,Scena.pos(z));R.root.rotation.y=R.home;R.busy=0}}
   if(pr)await Scena.promote(t,pr);
 }
 async function play(m,id){
