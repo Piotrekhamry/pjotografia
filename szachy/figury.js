@@ -2,36 +2,46 @@
 // Części są scalane w jedną siatkę na staw (szybkość), a przy rozbiciu fruwają osobno.
 const Figury=(()=>{
   const T3=THREE, PI=Math.PI;
-  const PAL={
-    w:{main:'#e6dcc6',plate:'#cfd3d6',dark:'#8f8a80',trim:'#d9a136',cloth:'#2b67b0',cloth2:'#f4ecd8',leather:'#80583a',glow:'#7fd0ff'},
-    b:{main:'#4a474e',plate:'#3b3d46',dark:'#211f26',trim:'#c9783f',cloth:'#a81f2d',cloth2:'#2a2228',leather:'#3a2a28',glow:'#ff6a3c'}};
-  const mat=new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide});
-  mat.onBeforeCompile=s=>{
-    s.vertexShader='attribute vec2 aS;varying vec2 vS;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvS=aS;');
-    s.fragmentShader='varying vec2 vS;\n'+s.fragmentShader
-      .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.82,.34,vS.x);')
-      .replace('#include <metalnessmap_fragment>','float metalnessFactor=vS.x*.8;')
-      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor.rgb*vS.y;');
-  };
-  const box=(w,h,d)=>new T3.BoxGeometry(w,h,d), cyl=(a,b,h,s=14)=>new T3.CylinderGeometry(a,b,h,s), sph=(r,a=16,b=12)=>new T3.SphereGeometry(r,a,b),
-    cone=(r,h,s=12)=>new T3.ConeGeometry(r,h,s), tor=(r,t,a=PI*2)=>new T3.TorusGeometry(r,t,7,22,a),
-    lathe=(p,a=0,l=PI*2)=>new T3.LatheGeometry(p.map(q=>new T3.Vector2(q[0],q[1])),20,a,l),
-    dome=(r)=>new T3.SphereGeometry(r,18,9,0,PI*2,0,PI/2), sc=(g,x,y,z)=>g.scale(x,y,z);
+  const PAL={ // jasny wapień z łupkiem kontra bazalt z porfirem
+    w:{main:'#b3ac9e',plate:'#98938a',dark:'#6e6a63',trim:'#7d7059',cloth:'#5a6773',cloth2:'#bdb6a8',leather:'#625b52',glow:'#9fd4ea'},
+    b:{main:'#434347',plate:'#36363a',dark:'#262629',trim:'#5c483e',cloth:'#54302d',cloth2:'#302f32',leather:'#38332f',glow:'#ff6a2c'}};
+  // Kamień liczony w shaderze: plamy, pory, pęknięcia i nierówna powierzchnia
+  const NOISE=`varying vec3 vO;
+float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+`;
+  function stone(m,o={}){const k=(o.k||7).toFixed(2),v=!!o.v,bump=(o.bump||.012).toFixed(4),cr=(o.crack??.55).toFixed(2);
+    m.onBeforeCompile=s=>{
+      s.vertexShader=(v?'attribute vec2 aS;varying vec2 vS;\n':'')+'varying vec3 vO;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(v?'vS=aS;vO=position+aS.x*3.;':'vec4 wO=vec4(position,1.);\n#ifdef USE_INSTANCING\nwO=instanceMatrix*wO;wO.xyz+=instanceMatrix[3].xyz*3.7;\n#endif\nvO=(modelMatrix*wO).xyz;'));
+      s.fragmentShader=(v?'varying vec2 vS;\n':'')+NOISE+s.fragmentShader
+        .replace('#include <color_fragment>',`#include <color_fragment>
+vec3 q=vO*${k};float a1=n3(q),a2=n3(q*2.7+5.),fw=clamp(1.4-length(fwidth(q*15.))*1.1,0.,1.),a3=mix(.5,n3(q*15.),fw);
+float vein=abs(n3(q*.8+a2*.7+11.)-.5),ck=(1.-smoothstep(.0,.013,vein))*${cr}*smoothstep(.45,.6,a1);
+diffuseColor.rgb*=(.56+.4*a1+.34*a2+.24*a3)*(1.-ck);diffuseColor.rgb*=1.-.3*smoothstep(.74,.9,a3);float hS=a1*.5+a2*.35+a3*.3-ck*.8;`)
+        .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(hS)*r1+dFdy(hS)*r2);normal=normalize(abs(dt)*normal-gr*${bump});}`);
+      if(v)s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.95,.62,vS.x);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vS.x*.22;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor.rgb*vS.y;');
+    };m.customProgramCacheKey=()=>'kamien'+k+v+bump+cr;return m}
+  const mat=stone(new T3.MeshStandardMaterial({vertexColors:true,side:T3.DoubleSide}),{v:1,k:7,bump:.014});
+  const box=(w,h,d)=>new T3.BoxGeometry(w,h,d), cyl=(a,b,h,s=8)=>new T3.CylinderGeometry(a,b,h,Math.min(s,9)), sph=(r,a=9,b=7)=>new T3.SphereGeometry(r,Math.min(a,9),Math.min(b,7)),
+    cone=(r,h,s=7)=>new T3.ConeGeometry(r,h,s), tor=(r,t,a=PI*2)=>new T3.TorusGeometry(r,t*1.2,5,12,a),
+    lathe=(p,a=0,l=PI*2)=>new T3.LatheGeometry(p.map(q=>new T3.Vector2(q[0],q[1])),a?7:11,a,l),
+    dome=(r)=>new T3.SphereGeometry(r,9,5,0,PI*2,0,PI/2), sc=(g,x,y,z)=>g.scale(x,y,z);
   const blade=(l,w)=>{const s=new T3.Shape();s.moveTo(-w,0);s.lineTo(-w,l*.82);s.lineTo(0,l);s.lineTo(w,l*.82);s.lineTo(w,0);const g=new T3.ExtrudeGeometry(s,{depth:.012,bevelEnabled:true,bevelSize:.006,bevelThickness:.008,bevelSegments:1});return g.translate(0,0,-.006)};
   const shield=(w,h)=>{const s=new T3.Shape();s.moveTo(-w,h*.45);s.quadraticCurveTo(0,h*.56,w,h*.45);s.lineTo(w,0);s.quadraticCurveTo(w*.9,-h*.35,0,-h*.55);s.quadraticCurveTo(-w*.9,-h*.35,-w,0);return new T3.ExtrudeGeometry(s,{depth:.02,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2})};
 
   function spec(t,side){
-    const C=PAL[side],J={};let cur;
+    const C={...PAL[side],steel:side==='w'?'#7f8486':'#606368'},J={};let cur;
     const joint=(n,par,p,r=[0,0,0])=>{cur=J[n]={par,p,r,parts:[]}};
     const add=(g,c,m=0,p=[0,0,0],r=[0,0,0],gl=0)=>{
-      if(g.index)g=g.toNonIndexed();g.applyMatrix4(new T3.Matrix4().compose(new T3.Vector3(...p),new T3.Quaternion().setFromEuler(new T3.Euler(...r)),new T3.Vector3(1,1,1)));
+      if(g.index)g=g.toNonIndexed();{const P=g.attributes.position,h=(x,y,z,k)=>{const v=Math.sin(Math.round(x*500)*12.99+Math.round(y*500)*78.23+Math.round(z*500)*37.7+k)*43758.5;return(v-Math.floor(v)-.5)*.013};if(!gl)for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);P.setXYZ(i,x+h(x,y,z,1),y+h(x,y,z,2),z+h(x,y,z,3))}g.deleteAttribute('normal');g.computeVertexNormals()}g.applyMatrix4(new T3.Matrix4().compose(new T3.Vector3(...p),new T3.Quaternion().setFromEuler(new T3.Euler(...r)),new T3.Vector3(1,1,1)));
       const n=g.attributes.position.count,k=new T3.Color(c),a=new Float32Array(n*3),s=new Float32Array(n*2);
       for(let i=0;i<n;i++){a[i*3]=k.r;a[i*3+1]=k.g;a[i*3+2]=k.b;s[i*2]=m;s[i*2+1]=gl}
       g.setAttribute('color',new T3.BufferAttribute(a,3));g.setAttribute('aS',new T3.BufferAttribute(s,2));g.deleteAttribute('uv');cur.parts.push(g)};
-    const leg=(n,x,y,w=1)=>{joint(n,'rig',[x,y,0]);const k=y/.36;
+    const leg=(n,x,y,w=1)=>{w*=1.28;joint(n,'rig',[x,y,0]);const k=y/.36;
       add(cyl(.062*w,.05*w,.17*k),C.dark,.2,[0,-.09*k,0]);add(sph(.056*w,10,8),C.trim,.8,[0,-.18*k,.018]);add(cyl(.054*w,.044*w,.16*k),C.plate,.85,[0,-.25*k,0]);add(box(.085*w,.05*k,.15*w),C.plate,.7,[0,-.335*k,.028])};
-    const arm=(n,x,y,r,w=1,c=C.plate)=>{joint(n,'rig',[x,y,0],r);add(sc(sph(.082*w,14,10),1,.85,1),C.trim,.85,[0,.01,0]);add(cyl(.04*w,.036*w,.15),C.dark,.2,[0,-.09,0]);add(cyl(.036*w,.045*w,.13),c,.8,[0,-.2,0]);add(sph(.045*w,10,8),C.plate,.8,[0,-.28,0])};
-    const sword=(l,w,p=[0,-.29,0])=>{add(blade(l,w),'#e8eef2',1,[p[0],p[1],p[2]+.09],[PI/2,0,0]);add(box(l*.36,.028,.028),C.trim,.9,[p[0],p[1],p[2]+.08]);add(cyl(.014,.014,.12,8),C.leather,0,[p[0],p[1],p[2]+.02],[PI/2,0,0]);add(sph(.024,8,6),C.trim,.9,[p[0],p[1],p[2]-.05])};
+    const arm=(n,x,y,r,w=1,c=C.plate)=>{w*=1.22;joint(n,'rig',[x,y,0],r);add(sc(sph(.082*w,14,10),1,.85,1),C.trim,.85,[0,.01,0]);add(cyl(.04*w,.036*w,.15),C.dark,.2,[0,-.09,0]);add(cyl(.036*w,.045*w,.13),c,.8,[0,-.2,0]);add(sph(.045*w,10,8),C.plate,.8,[0,-.28,0])};
+    const sword=(l,w,p=[0,-.29,0])=>{add(blade(l,w),C.steel,.9,[p[0],p[1],p[2]+.09],[PI/2,0,0]);add(box(l*.36,.028,.028),C.trim,.9,[p[0],p[1],p[2]+.08]);add(cyl(.014,.014,.12,8),C.leather,0,[p[0],p[1],p[2]+.02],[PI/2,0,0]);add(sph(.024,8,6),C.trim,.9,[p[0],p[1],p[2]-.05])};
     joint('rig',null,[0,0,0]);
     if(t===1){ // pion: piechur z mieczem i tarczą
       add(sc(cyl(.15,.12,.2),1,1,.78),C.plate,.75,[0,.52,0]);add(sc(cyl(.12,.17,.15),1,1,.8),C.cloth,0,[0,.38,0]);add(box(.12,.24,.02),C.cloth,0,[0,.44,.118]);add(sc(tor(.128,.018),1,.8,1),C.leather,.1,[0,.425,0],[PI/2,0,0]);add(box(.05,.045,.03),C.trim,.9,[0,.425,.115]);add(cyl(.06,.075,.05),C.trim,.8,[0,.63,0]);
@@ -50,7 +60,7 @@ const Figury=(()=>{
       add(tor(.062,.009),C.trim,.8,[0,.262,.3],[.38,0,0]);
       joint('rider','rig',[0,.68,-.06]);add(sc(cyl(.13,.1,.22),1,1,.78),C.plate,.8,[0,.14,0]);add(box(.1,.19,.02),C.cloth,0,[0,.12,.1]);for(const x of[-1,1]){add(cyl(.055,.04,.26,10),C.plate,.7,[x*.17,-.06,.06],[-.35,0,x*.28]);add(box(.07,.05,.13),C.plate,.7,[x*.22,-.2,.13])}
       add(cyl(.082,.086,.13,16),C.plate,.85,[0,.33,0]);add(cone(.086,.11,16),C.plate,.85,[0,.45,0]);add(box(.12,.016,.03),'#0c0a0c',0,[0,.345,.073]);add(sc(sph(.05,10,8),.55,1.5,1.5),C.cloth,0,[0,.53,-.05],[-.6,0,0]);
-      arm('armR',.17,.86,[-.35,0,.1]);J.armR.p=[.17,.86,-.06];const k=PI/2-.1,L=q=>[0,-.27+q*.1,q];add(cyl(.01,.026,1.2,10),C.cloth2,.1,L(.35),[k,0,0]);add(cone(.03,.13,8),'#e8eef2',1,L(1.0),[k,0,0]);add(cone(.065,.1,14),C.trim,.85,L(.12),[k,0,0]);add(box(.012,.13,.2),C.cloth,0,[0,-.27,.78],[-.1,0,0]);
+      arm('armR',.17,.86,[-.35,0,.1]);J.armR.p=[.17,.86,-.06];const k=PI/2-.1,L=q=>[0,-.27+q*.1,q];add(cyl(.01,.026,1.2,10),C.cloth2,.1,L(.35),[k,0,0]);add(cone(.03,.13,8),C.steel,.9,L(1.0),[k,0,0]);add(cone(.065,.1,14),C.trim,.85,L(.12),[k,0,0]);add(box(.012,.13,.2),C.cloth,0,[0,-.27,.78],[-.1,0,0]);
       arm('armL',-.17,.86,[-.7,0,-.2]);J.armL.p=[-.17,.86,-.06];add(shield(.1,.27),C.cloth,.25,[-.05,-.2,.04],[.7,-.5,0]);add(shield(.018,.25),C.trim,.8,[-.056,-.19,.053],[.7,-.5,0]);
     }
     if(t===3){ // goniec: mag-biskup z kosturem
@@ -78,7 +88,7 @@ const Figury=(()=>{
       add(lathe([[.27,.1],[.21,.42],[.16,.72]],PI*.66,PI*.68),C.cloth2,0);
       for(const x of[-1,1])for(let i=0;i<4;i++)add(blade(.42-i*.06,.03),i%2?C.trim:C.plate,.9,[x*.07,.62,-.13],[-.35,x*.35,-x*(.55+i*.33)]);
       joint('head','rig',[0,.82,0]);add(sc(sph(.09),.95,1.12,1),C.main,0,[0,.07,0]);add(sc(sph(.1),1,1.15,.9),C.dark,.1,[0,.085,-.028]);add(sc(sph(.07),.9,1.9,.7),C.dark,.1,[0,-.03,-.075]);add(tor(.092,.014),C.trim,.95,[0,.13,0],[PI/2,0,0]);for(let i=0;i<9;i++){const a=i/9*PI*2;add(cone(.02,i%3?.09:.15,6),C.trim,.95,[Math.sin(a)*.092,.18+(i%3?0:.025),Math.cos(a)*.092])}add(sph(.02,8,6),C.glow,0,[0,.15,.105],[0,0,0],1.6);for(const x of[-.034,.034])add(box(.03,.013,.02),C.glow,0,[x,.08,.082],[0,0,0],1.2);
-      arm('armR',.18,.74,[-1.05,0,.2],.85);add(cyl(.013,.013,1.3,8),C.trim,.8,[0,-.28,.05],[1.05,0,0]);add(blade(.26,.05),'#eef4f7',1,[0,.02,.6],[1.05,0,0]);add(sph(.03,10,8),C.glow,0,[0,.01,.585],[0,0,0],1.4);
+      arm('armR',.18,.74,[-1.05,0,.2],.85);add(cyl(.013,.013,1.3,8),C.trim,.8,[0,-.28,.05],[1.05,0,0]);add(blade(.26,.05),C.steel,.9,[0,.02,.6],[1.05,0,0]);add(sph(.03,10,8),C.glow,0,[0,.01,.585],[0,0,0],1.4);
       arm('armL',-.18,.74,[-.3,0,-.4],.85);
     }
     if(t===6){ // król: olbrzym w płaszczu z mieczem oburęcznym
@@ -102,7 +112,7 @@ const Figury=(()=>{
   function make(t,s){
     const S=get(t,s),root=new T3.Group(),j={};
     for(const n in S){const o=S[n].geo?new T3.Mesh(S[n].geo,mat):new T3.Group();o.castShadow=true;o.receiveShadow=t!==1;o.position.set(...S[n].p);o.rotation.set(...S[n].r);j[n]=o;(S[n].par?j[S[n].par]:root).add(o)}
-    root.scale.setScalar(SCALE[t]);
+    root.scale.setScalar(SCALE[t]);j.rig.scale.x=j.rig.scale.z=t===2?1.04:1.12;
     return{t,s,root,j,S,home:s==='w'?PI:0,h:HGT[t],ph:Math.random()*9,busy:0};
   }
   // rozpad na części: siatki w położeniu światowym
@@ -111,5 +121,9 @@ const Figury=(()=>{
     for(const n in f.S){if(!f.S[n].bits||!f.j[n].visible)continue;const o=f.j[n];for(const b of f.S[n].bits){const m=new T3.Mesh(b.g,mat);m.castShadow=true;p.copy(b.c).applyMatrix4(o.matrixWorld);m.position.copy(p);o.getWorldQuaternion(m.quaternion);m.scale.setScalar(SCALE[f.t]);out.push(m)}}
     return out;
   }
-  return{make,shatter,PAL,mat};
+  // luźne odłamki skały
+  const rocks={};
+  function rock(s){if(!rocks[s])rocks[s]=['main','plate','dark'].map((k,i)=>{const g=new T3.DodecahedronGeometry(.055+i*.012),n=g.attributes.position.count,c=new T3.Color(PAL[s][k]),a=new Float32Array(n*3);for(let j=0;j<n;j++)a.set([c.r,c.g,c.b],j*3);g.scale(1,.75,1.2);g.setAttribute('color',new T3.BufferAttribute(a,3));g.setAttribute('aS',new T3.BufferAttribute(new Float32Array(n*2),2));return g});
+    const m=new T3.Mesh(rocks[s][Math.random()*3|0],mat);m.castShadow=true;m.scale.setScalar(.6+Math.random()*1.1);return m}
+  return{make,shatter,rock,stone,PAL,mat};
 })();
